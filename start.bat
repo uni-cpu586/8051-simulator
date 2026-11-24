@@ -19,7 +19,7 @@ echo  8051 Simulator: http://localhost:%PORT%/
 echo  Close this window to stop the server.
 echo ==========================================
 start "" http://localhost:%PORT%/
-"%PY%" -m http.server %PORT% --bind 127.0.0.1
+"%PY%" "%~dp0serve.py" %PORT%
 if errorlevel 1 (
     echo.
     echo Python failed. Trying PowerShell server...

@@ -13,6 +13,7 @@ while ($listener.IsListening) {
     if ([string]::IsNullOrEmpty($path)) { $path = 'index.html' }
     $file = Join-Path $root $path
     $res = $ctx.Response
+    $res.Headers.Add('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
     if ((Test-Path $file -PathType Leaf) -and ((Resolve-Path $file).Path.StartsWith($root))) {
         $bytes = [IO.File]::ReadAllBytes($file)
         $ext = [IO.Path]::GetExtension($file).ToLower()
