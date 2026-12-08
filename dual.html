@@ -425,7 +425,6 @@
 
   .seg-poly, .seg-dp {
     fill: var(--seg-off);
-    transition: fill 0.03s linear;
   }
 
   .seg-label {
@@ -2480,6 +2479,7 @@ class BoardCPU extends CPU8051 {
     super();
     this.extIn = new Uint8Array(5).fill(0xFF); // level forced by external wires (1 = released)
     this.idealTimer = true; // compensate Mode 0/1 ISR reload latency
+    this._anyKey = false;
   }
 
   reset() {
@@ -2555,14 +2555,31 @@ class BoardCPU extends CPU8051 {
   }
 
   portIndex(off) {
-    switch (off) {
-      case 0x00: return 0;
-      case 0x10: return 1;
-      case 0x20: return 2;
-      case 0x30: return 3;
-      case 0x68: return 4;
-      default: return -1;
+    return (off >= 0 && off < 128) ? BoardCPU.PIDX[off] : -1;
+  }
+
+  // ---- Fast paths (performance: two CPUs must run in lock-step in real time) ----
+  setKeyPhysical(idx, pressed) {
+    super.setKeyPhysical(idx, pressed);
+    this._anyKey = true;
+  }
+  keysIdle() {
+    if (!this._anyKey) return true;
+    let any = false;
+    for (let i = 0; i < 16; i++) {
+      if (this.keyPhysical[i] || this.keyBounceEvents[i].length) { any = true; break; }
     }
+    this._anyKey = any;
+    return !any;
+  }
+  checkInterrupts() {
+    const ie = this.sfr[this.IE];
+    if ((ie & 0x80) === 0) return false;
+    const tcon = this.sfr[this.TCON];
+    if (!(((tcon & 0x02) && (ie & 0x01)) || ((tcon & 0x20) && (ie & 0x02)) ||
+          ((tcon & 0x08) && (ie & 0x04)) || ((tcon & 0x80) && (ie & 0x08)) ||
+          ((this.sfr[this.SCON] & 0x03) && (ie & 0x10)))) return false;
+    return super.checkInterrupts();
   }
 
   // What this board itself drives onto the pin (port latch AND its own keys)
@@ -2572,23 +2589,21 @@ class BoardCPU extends CPU8051 {
   getPinDrive(pi, bit) {
     const off = PORT_OFFS[pi];
     if (((this.sfr[off] >> bit) & 1) === 0) return 0;
+    if (pi > 3 || pi < 2 || this.keysIdle()) return 1;
     if (pi === 3) {
       if (this.keyMode === 'direct') return this.getEffectiveKey(8 + bit) ? 0 : 1;
       return 1;
     }
-    if (pi === 2) {
-      if (this.keyMode === 'direct') return this.getEffectiveKey(bit) ? 0 : 1;
-      return (super.getPortPins(off) >> bit) & 1;
-    }
-    return 1;
+    if (this.keyMode === 'direct') return this.getEffectiveKey(bit) ? 0 : 1;
+    return (super.getPortPins(off) >> bit) & 1;
   }
 
   // Actual level on the pin = own drive AND external wire level
   getPortPins(off) {
-    const d = super.getPortPins(off);
-    const i = this.portIndex(off);
-    if (i < 0 || !this.extIn) return d;
-    return d & this.extIn[i];
+    const i = (off >= 0 && off < 128) ? BoardCPU.PIDX[off] : -1;
+    if (i < 0) return this.sfr[off];
+    const d = (i === 2 || i === 3) && !this.keysIdle() ? super.getPortPins(off) : this.sfr[off];
+    return this.extIn ? (d & this.extIn[i]) : d;
   }
 
   readDirect(addr) {
@@ -2730,6 +2745,8 @@ class BoardCPU extends CPU8051 {
     }
   }
 }
+
+BoardCPU.PIDX = (() => { const a = new Int8Array(128).fill(-1); PORT_OFFS.forEach((o, i) => { a[o] = i; }); return a; })();
 
 /* ============================================================================
    WIRING ENGINE: pin-to-pin connections, open-drain wired-AND nets
@@ -2904,6 +2921,8 @@ class WiringEngine {
       this.segBrightness = new Float32Array(32);
       this.digitBrightness = new Float32Array(4);
       this.ledBrightness = new Float32Array(8);
+      this.segQ = new Int16Array(32).fill(-1);
+      this.ledQ = new Int16Array(8).fill(-1);
       this.segEls = [];
       this.digitDots = [];
       this.ledEls = [];
@@ -3405,6 +3424,8 @@ class WiringEngine {
       this.segBrightness.fill(0);
       this.digitBrightness.fill(0);
       this.ledBrightness.fill(0);
+      this.segQ.fill(-1);
+      this.ledQ.fill(-1);
     }
 
     renderHardware(useInstant) {
@@ -3438,12 +3459,17 @@ class WiringEngine {
             b = this.segBrightness[idx];
           }
           const el = this.segEls[idx];
-          if (b > 0.02) {
-            el.style.fill = `rgba(${rgb}, ${(0.18 + 0.82 * b).toFixed(3)})`;
-            el.style.filter = b > 0.35 ? `drop-shadow(0 0 ${(b * 4).toFixed(1)}px rgba(${rgb}, ${(b * 0.65).toFixed(2)}))` : 'none';
-          } else {
-            el.style.fill = '';
-            el.style.filter = 'none';
+          const q = Math.round(b * 24); // quantize -> stable, fewer repaints
+          if (this.segQ[idx] !== q) {
+            this.segQ[idx] = q;
+            const bq = q / 24;
+            if (q > 0) {
+              el.style.fill = `rgba(${rgb}, ${(0.18 + 0.82 * bq).toFixed(3)})`;
+              el.style.filter = bq > 0.35 ? `drop-shadow(0 0 ${(bq * 4).toFixed(1)}px rgba(${rgb}, ${(bq * 0.65).toFixed(2)}))` : 'none';
+            } else {
+              el.style.fill = '';
+              el.style.filter = 'none';
+            }
           }
         }
       }
@@ -3462,7 +3488,11 @@ class WiringEngine {
           b = this.ledBrightness[i];
         }
         const el = this.ledEls[i];
-        if (b > 0.02) {
+        const q = Math.round(b * 24);
+        if (this.ledQ[i] === q) continue;
+        this.ledQ[i] = q;
+        b = q / 24;
+        if (q > 0) {
           el.style.background = `rgba(${rgb}, ${(0.25 + 0.75 * b).toFixed(3)})`;
           el.style.borderColor = `rgba(${rgb}, ${Math.min(1, 0.4 + b).toFixed(2)})`;
           el.style.boxShadow = `0 0 ${(10 * b).toFixed(1)}px rgba(${rgb}, ${(0.7 * b).toFixed(2)}), inset 0 1px 2px rgba(255,255,255,${(0.45 * b).toFixed(2)})`;
@@ -3917,6 +3947,7 @@ class WiringEngine {
   $('btnTheme').addEventListener('click', () => {
     const mono = document.body.classList.toggle('mono-leds');
     $('btnTheme').textContent = mono ? 'LED: MONO' : 'LED: RED';
+    for (const b of boards) { b.segQ.fill(-1); b.ledQ.fill(-1); }
     if (!running) renderAll(true);
   });
   selClock.addEventListener('change', renderStatus);
