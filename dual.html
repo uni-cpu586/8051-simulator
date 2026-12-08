@@ -924,6 +924,7 @@
         </select>
       </div>
       <div class="ctrl-group">
+        <button id="btnTimerMode" title="IDEAL: 消除計時器中斷重載延遲（較精準）｜REAL: 模擬真實硬體 ISR 重載延遲">TIMER: IDEAL</button>
         <button id="btnTheme" title="切換 LED 與七段顯示器發光色">LED: RED</button>
       </div>
     </div>
@@ -2478,6 +2479,79 @@ class BoardCPU extends CPU8051 {
   constructor() {
     super();
     this.extIn = new Uint8Array(5).fill(0xFF); // level forced by external wires (1 = released)
+    this.idealTimer = true; // compensate Mode 0/1 ISR reload latency
+  }
+
+  reset() {
+    super.reset();
+    this.t0OvfAt = -1; this.t0StopAt = -1; this.t0Reloaded = false;
+    this.t1OvfAt = -1; this.t1StopAt = -1; this.t1Reloaded = false;
+  }
+
+  _compensateTimer(n) {
+    if (!this.idealTimer) return;
+    const tmod = this.sfr[this.TMOD];
+    const isCnt = n ? (tmod & 0x40) : (tmod & 0x04);
+    const mode = n ? ((tmod >> 4) & 3) : (tmod & 3);
+    if (isCnt || (mode !== 0 && mode !== 1)) return;
+    const ovfAt = n ? this.t1OvfAt : this.t0OvfAt;
+    const stopAt = n ? this.t1StopAt : this.t0StopAt;
+    const reloaded = n ? this.t1Reloaded : this.t0Reloaded;
+    if (ovfAt < 0) return;
+    const ref = reloaded ? ovfAt : (stopAt >= 0 ? stopAt : -1);
+    if (n) { this.t1OvfAt = -1; this.t1StopAt = -1; this.t1Reloaded = false; }
+    else { this.t0OvfAt = -1; this.t0StopAt = -1; this.t0Reloaded = false; }
+    if (ref < 0) return;
+    const lost = this.cycles - ref;
+    if (lost <= 0 || lost >= 256) return;
+    const th = n ? this.TH1 : this.TH0;
+    const tl = n ? this.TL1 : this.TL0;
+    const tfMask = n ? 0x80 : 0x20;
+    if (mode === 0) {
+      let v = ((this.sfr[th] << 5) | (this.sfr[tl] & 0x1F)) + lost;
+      if (v >= 8192) { v &= 8191; this.sfr[this.TCON] |= tfMask; }
+      this.sfr[th] = (v >> 5) & 0xFF;
+      this.sfr[tl] = v & 0x1F;
+    } else {
+      let v = ((this.sfr[th] << 8) | this.sfr[tl]) + lost;
+      if (v >= 65536) { v &= 0xFFFF; this.sfr[this.TCON] |= tfMask; }
+      this.sfr[th] = (v >> 8) & 0xFF;
+      this.sfr[tl] = v & 0xFF;
+    }
+  }
+
+  _onTrChange(oldTcon, newTcon) {
+    if (!this.idealTimer) return;
+    if ((oldTcon & 0x10) && !(newTcon & 0x10)) this.t0StopAt = this.cycles;
+    else if (!(oldTcon & 0x10) && (newTcon & 0x10)) this._compensateTimer(0);
+    if ((oldTcon & 0x40) && !(newTcon & 0x40)) this.t1StopAt = this.cycles;
+    else if (!(oldTcon & 0x40) && (newTcon & 0x40)) this._compensateTimer(1);
+  }
+
+  writeDirect(addr, val) {
+    addr &= 0xFF;
+    const oldTcon = this.sfr[this.TCON];
+    super.writeDirect(addr, val);
+    if (!this.idealTimer || addr < 0x80) return;
+    const off = addr - 0x80;
+    if (off === this.TCON) this._onTrChange(oldTcon, this.sfr[this.TCON]);
+    else if (off === this.TH0 || off === this.TL0) {
+      if (this.t0OvfAt >= 0) {
+        this.t0Reloaded = true;
+        if (off === this.TL0 && (this.sfr[this.TCON] & 0x10)) this._compensateTimer(0);
+      }
+    } else if (off === this.TH1 || off === this.TL1) {
+      if (this.t1OvfAt >= 0) {
+        this.t1Reloaded = true;
+        if (off === this.TL1 && (this.sfr[this.TCON] & 0x40)) this._compensateTimer(1);
+      }
+    }
+  }
+
+  writeBit(bitAddr, bitVal) {
+    const oldTcon = this.sfr[this.TCON];
+    super.writeBit(bitAddr, bitVal);
+    if ((bitAddr & 0xF8) === 0x88) this._onTrChange(oldTcon, this.sfr[this.TCON]);
   }
 
   portIndex(off) {
@@ -2582,13 +2656,19 @@ class BoardCPU extends CPU8051 {
         if (t0Mode === 0) {
           let v = (this.sfr[this.TH0] << 5) | (this.sfr[this.TL0] & 0x1F);
           v += inc;
-          if (v >= 8192) { v &= 8191; this.sfr[this.TCON] |= 0x20; }
+          if (v >= 8192) {
+            v &= 8191; this.sfr[this.TCON] |= 0x20;
+            if (!(tmod & 0x04)) { this.t0OvfAt = this.cycles - v; this.t0Reloaded = false; this.t0StopAt = -1; }
+          }
           this.sfr[this.TH0] = (v >> 5) & 0xFF;
           this.sfr[this.TL0] = v & 0x1F;
         } else if (t0Mode === 1) {
           let v = (this.sfr[this.TH0] << 8) | this.sfr[this.TL0];
           v += inc;
-          if (v >= 65536) { v &= 0xFFFF; this.sfr[this.TCON] |= 0x20; }
+          if (v >= 65536) {
+            v &= 0xFFFF; this.sfr[this.TCON] |= 0x20;
+            if (!(tmod & 0x04)) { this.t0OvfAt = this.cycles - v; this.t0Reloaded = false; this.t0StopAt = -1; }
+          }
           this.sfr[this.TH0] = (v >> 8) & 0xFF;
           this.sfr[this.TL0] = v & 0xFF;
         } else if (t0Mode === 2) {
@@ -2621,13 +2701,19 @@ class BoardCPU extends CPU8051 {
         if (t1Mode === 0) {
           let v = (this.sfr[this.TH1] << 5) | (this.sfr[this.TL1] & 0x1F);
           v += inc;
-          if (v >= 8192) { v &= 8191; this.sfr[this.TCON] |= 0x80; }
+          if (v >= 8192) {
+            v &= 8191; this.sfr[this.TCON] |= 0x80;
+            if (!(tmod & 0x40)) { this.t1OvfAt = this.cycles - v; this.t1Reloaded = false; this.t1StopAt = -1; }
+          }
           this.sfr[this.TH1] = (v >> 5) & 0xFF;
           this.sfr[this.TL1] = v & 0x1F;
         } else if (t1Mode === 1) {
           let v = (this.sfr[this.TH1] << 8) | this.sfr[this.TL1];
           v += inc;
-          if (v >= 65536) { v &= 0xFFFF; this.sfr[this.TCON] |= 0x80; }
+          if (v >= 65536) {
+            v &= 0xFFFF; this.sfr[this.TCON] |= 0x80;
+            if (!(tmod & 0x40)) { this.t1OvfAt = this.cycles - v; this.t1Reloaded = false; this.t1StopAt = -1; }
+          }
           this.sfr[this.TH1] = (v >> 8) & 0xFF;
           this.sfr[this.TL1] = v & 0xFF;
         } else if (t1Mode === 2) {
@@ -3818,6 +3904,16 @@ class WiringEngine {
   btnRun.addEventListener('click', () => running ? stopRun() : startRun());
   $('btnStep').addEventListener('click', doStep);
   $('btnReset').addEventListener('click', doReset);
+  const btnTimerMode = $('btnTimerMode');
+  const applyTimerMode = (ideal) => {
+    for (const b of boards) b.cpu.idealTimer = ideal;
+    btnTimerMode.textContent = ideal ? 'TIMER: IDEAL' : 'TIMER: REAL';
+    btnTimerMode.classList.toggle('active-toggle', ideal);
+    store.set('idealTimer', ideal);
+  };
+  applyTimerMode(store.get('idealTimer', true));
+  btnTimerMode.addEventListener('click', () => applyTimerMode(!boards[0].cpu.idealTimer));
+
   $('btnTheme').addEventListener('click', () => {
     const mono = document.body.classList.toggle('mono-leds');
     $('btnTheme').textContent = mono ? 'LED: MONO' : 'LED: RED';
