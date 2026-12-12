@@ -897,7 +897,7 @@
   <header class="topbar">
     <div class="brand">
       <h1>DUAL 8051 BOARD SIMULATOR</h1>
-      <span class="sub">2 × MPC82G516 · PIN-TO-PIN WIRING · COUNTER MODE</span>
+      <span class="sub">2 × MPC82G516 · PIN-TO-PIN WIRING · COUNTER · UART</span>
       <a href="index.html" title="回到單板模擬器">← 單板版本</a>
     </div>
     <div class="controls">
@@ -975,6 +975,7 @@
           <div class="wire-list" id="wireList"></div>
           <div class="wp-actions">
             <button id="btnWireDemo" title="A.P1.0 → B.P3.3 (INT1/GATE)，A.P1.7 → B.P3.5 (T1)">DEMO11 接線</button>
+            <button id="btnWireUart" title="A.P3.1 (TXD) ↔ B.P3.0 (RXD)，A.P3.0 (RXD) ↔ B.P3.1 (TXD)">UART 交叉接線</button>
             <button id="btnWireSwap" title="把所有接線的 A / B 對調">A ⇄ B 對調</button>
             <button id="btnWireClear">清除全部</button>
           </div>
@@ -982,7 +983,7 @@
             <b>接線規則</b>：所有線為開汲極 wired-AND，任一端輸出 0 整條線就是 0；兩塊板子 <b>GND 已共地</b>。<br>
             <b>點接腳</b>：先點一支腳（虛線框），再點另一支腳即完成接線；再點同一支腳可取消。<br>
             <b>右鍵接腳</b>：移除接在該腳上的所有線。<br>
-            <b>常用腳位</b>：P3.2=INT0、P3.3=INT1、P3.4=T0、P3.5=T1。
+            <b>常用腳位</b>：P3.0=RXD、P3.1=TXD、P3.2=INT0、P3.3=INT1、P3.4=T0、P3.5=T1。
           </div>
         </div>
       </div>
@@ -2486,6 +2487,133 @@ class BoardCPU extends CPU8051 {
     super.reset();
     this.t0OvfAt = -1; this.t0StopAt = -1; this.t0Reloaded = false;
     this.t1OvfAt = -1; this.t1StopAt = -1; this.t1Reloaded = false;
+    // UART (SCON/SBUF/PCON.SMOD -> TXD=P3.1, RXD=P3.0)
+    this.sbufRx = 0;
+    this.sbufTx = 0;
+    this.uartTxPin = 1;       // P3.1 output from UART (1 = released/idle)
+    this.uartRxPinDrive = 1;  // P3.0 output from UART in Mode 0 TX (1 = released)
+    this.uartDiv2 = 0;
+    this.uartTxActive = false;
+    this.uartTxShift = 0;
+    this.uartTxBits = 0;
+    this.uartTxTick = 0;
+    this.uartTxPending = false;
+    this.uartTxPendingVal = 0;
+    this.uartRxActive = false;
+    this.uartRxShift = 0;
+    this.uartRxBit = 0;
+    this.uartRxTick = 0;
+    this.uartRxSample = 0;
+    this.uartRxBit9 = 0;
+    this.uartRxPrev = 1;
+  }
+
+  _uartStartTx(val) {
+    const scon = this.sfr[this.SCON];
+    const mode = (scon >> 6) & 3;
+    if (this.uartTxActive) {
+      this.uartTxPending = true;
+      this.uartTxPendingVal = val & 0xFF;
+      return;
+    }
+    this._uartLoadTxFrame(val & 0xFF, mode, scon);
+  }
+
+  _uartLoadTxFrame(val, mode, scon) {
+    this.uartTxActive = true;
+    this.uartTxTick = 0;
+    if (mode === 0) {
+      this.uartTxShift = val;
+      this.uartTxBits = 8;
+      this.uartRxPinDrive = val & 1;
+      this.uartTxPin = 0;
+    } else if (mode === 1) {
+      // 10-bit frame: Start(0) + 8 data bits (LSB first) + Stop(1)
+      this.uartTxShift = (1 << 9) | (val << 1);
+      this.uartTxBits = 10;
+      this.uartTxPin = 0;
+    } else {
+      // Mode 2 & 3: 11-bit frame: Start(0) + 8 data bits + TB8 + Stop(1)
+      const tb8 = (scon >> 3) & 1;
+      this.uartTxShift = (1 << 10) | (tb8 << 9) | (val << 1);
+      this.uartTxBits = 11;
+      this.uartTxPin = 0;
+    }
+  }
+
+  _uartTick16(mode, scon, rxd) {
+    if (this.uartTxActive) {
+      this.uartTxTick++;
+      if (this.uartTxTick >= 16) {
+        this.uartTxTick = 0;
+        this.uartTxBits--;
+        this.uartTxShift >>= 1;
+        if (this.uartTxBits > 1) {
+          this.uartTxPin = this.uartTxShift & 1;
+        } else if (this.uartTxBits === 1) {
+          // Stop bit begins: drive line HIGH and set TI
+          this.uartTxPin = 1;
+          this.sfr[this.SCON] |= 0x02;
+        } else {
+          // Stop bit finished: send queued byte or return idle
+          if (this.uartTxPending) {
+            const nv = this.uartTxPendingVal;
+            this.uartTxPending = false;
+            this._uartLoadTxFrame(nv, mode, this.sfr[this.SCON]);
+          } else {
+            this.uartTxActive = false;
+            this.uartTxPin = 1;
+          }
+        }
+      }
+    }
+    if (!this.uartRxActive) {
+      if ((scon & 0x10) && this.uartRxPrev && !rxd) {
+        this.uartRxActive = true;
+        this.uartRxTick = 0;
+        this.uartRxBit = 0;
+        this.uartRxShift = 0;
+        this.uartRxSample = 0;
+        this.uartRxBit9 = 0;
+      }
+      this.uartRxPrev = rxd;
+    } else {
+      this.uartRxTick++;
+      if (this.uartRxTick >= 7 && this.uartRxTick <= 9) this.uartRxSample += rxd;
+      if (this.uartRxTick === 9) {
+        const bitVal = this.uartRxSample >= 2 ? 1 : 0;
+        this.uartRxSample = 0;
+        if (this.uartRxBit === 0) {
+          if (bitVal !== 0) {
+            this.uartRxActive = false;
+            this.uartRxPrev = rxd;
+            return;
+          }
+        } else if (this.uartRxBit <= 8) {
+          this.uartRxShift |= (bitVal << (this.uartRxBit - 1));
+        } else if (mode !== 1 && this.uartRxBit === 9) {
+          this.uartRxBit9 = bitVal;
+        } else {
+          const curScon = this.sfr[this.SCON];
+          const ri = curScon & 0x01;
+          const sm2 = curScon & 0x20;
+          if (!ri && (!sm2 || (mode === 1 ? bitVal === 1 : this.uartRxBit9 === 1))) {
+            this.sbufRx = this.uartRxShift & 0xFF;
+            const rb8 = (mode === 1) ? bitVal : this.uartRxBit9;
+            if (rb8) this.sfr[this.SCON] |= 0x04;
+            else this.sfr[this.SCON] &= ~0x04;
+            this.sfr[this.SCON] |= 0x01; // RI = 1
+          }
+          this.uartRxActive = false;
+          this.uartRxPrev = rxd;
+          return;
+        }
+      }
+      if (this.uartRxTick >= 16) {
+        this.uartRxTick = 0;
+        this.uartRxBit++;
+      }
+    }
   }
 
   _compensateTimer(n) {
@@ -2530,8 +2658,17 @@ class BoardCPU extends CPU8051 {
 
   writeDirect(addr, val) {
     addr &= 0xFF;
+    if (addr === 0x99) { // SBUF write -> TX shift register (keeps sbufRx intact)
+      this.sbufTx = val & 0xFF;
+      this._uartStartTx(this.sbufTx);
+      return;
+    }
     const oldTcon = this.sfr[this.TCON];
     super.writeDirect(addr, val);
+    if (addr === 0x98) { // SCON
+      if (!(val & 0x10)) this.uartRxActive = false;
+      if ((val & 0xC0) !== 0) this.uartRxPinDrive = 1;
+    }
     if (!this.idealTimer || addr < 0x80) return;
     const off = addr - 0x80;
     if (off === this.TCON) this._onTrChange(oldTcon, this.sfr[this.TCON]);
@@ -2552,6 +2689,7 @@ class BoardCPU extends CPU8051 {
     const oldTcon = this.sfr[this.TCON];
     super.writeBit(bitAddr, bitVal);
     if ((bitAddr & 0xF8) === 0x88) this._onTrChange(oldTcon, this.sfr[this.TCON]);
+    else if (bitAddr === 0x9C && !bitVal) this.uartRxActive = false; // CLR REN
   }
 
   portIndex(off) {
@@ -2589,11 +2727,14 @@ class BoardCPU extends CPU8051 {
   getPinDrive(pi, bit) {
     const off = PORT_OFFS[pi];
     if (((this.sfr[off] >> bit) & 1) === 0) return 0;
-    if (pi > 3 || pi < 2 || this.keysIdle()) return 1;
     if (pi === 3) {
+      if (bit === 1 && !this.uartTxPin) return 0;
+      if (bit === 0 && !this.uartRxPinDrive) return 0;
+      if (this.keysIdle()) return 1;
       if (this.keyMode === 'direct') return this.getEffectiveKey(8 + bit) ? 0 : 1;
       return 1;
     }
+    if (pi !== 2 || this.keysIdle()) return 1;
     if (this.keyMode === 'direct') return this.getEffectiveKey(bit) ? 0 : 1;
     return (super.getPortPins(off) >> bit) & 1;
   }
@@ -2602,7 +2743,11 @@ class BoardCPU extends CPU8051 {
   getPortPins(off) {
     const i = (off >= 0 && off < 128) ? BoardCPU.PIDX[off] : -1;
     if (i < 0) return this.sfr[off];
-    const d = (i === 2 || i === 3) && !this.keysIdle() ? super.getPortPins(off) : this.sfr[off];
+    let d = (i === 2 || i === 3) && !this.keysIdle() ? super.getPortPins(off) : this.sfr[off];
+    if (i === 3) {
+      if (!this.uartTxPin) d &= ~0x02;
+      if (!this.uartRxPinDrive) d &= ~0x01;
+    }
     return this.extIn ? (d & this.extIn[i]) : d;
   }
 
@@ -2610,9 +2755,18 @@ class BoardCPU extends CPU8051 {
     addr &= 0xFF;
     if (addr < 0x80) return this.iram[addr];
     const off = addr - 0x80;
+    if (off === this.SBUF) return this.sbufRx;
     if (off === this.P0 || off === this.P1 || off === this.P2 || off === this.P3 || off === this.P4) {
       return this.getPortPins(off);
     }
+    return this.sfr[off];
+  }
+
+  readDirectRMW(addr) {
+    addr &= 0xFF;
+    if (addr < 0x80) return this.iram[addr];
+    const off = addr - 0x80;
+    if (off === this.SBUF) return this.sbufRx;
     return this.sfr[off];
   }
 
@@ -2709,6 +2863,7 @@ class BoardCPU extends CPU8051 {
     }
 
     // Timer/Counter 1
+    let t1Ovf = 0;
     if (t1Mode !== 3 && (this.sfr[this.TCON] & 0x40)) { // TR1
       const gate1Ok = !(tmod & 0x80) || ((p3Now & 0x08) !== 0);
       const inc = (tmod & 0x40) ? t1Fall : mc;
@@ -2717,6 +2872,7 @@ class BoardCPU extends CPU8051 {
           let v = (this.sfr[this.TH1] << 5) | (this.sfr[this.TL1] & 0x1F);
           v += inc;
           if (v >= 8192) {
+            t1Ovf = 1;
             v &= 8191; this.sfr[this.TCON] |= 0x80;
             if (!(tmod & 0x40)) { this.t1OvfAt = this.cycles - v; this.t1Reloaded = false; this.t1StopAt = -1; }
           }
@@ -2726,6 +2882,7 @@ class BoardCPU extends CPU8051 {
           let v = (this.sfr[this.TH1] << 8) | this.sfr[this.TL1];
           v += inc;
           if (v >= 65536) {
+            t1Ovf = 1;
             v &= 0xFFFF; this.sfr[this.TCON] |= 0x80;
             if (!(tmod & 0x40)) { this.t1OvfAt = this.cycles - v; this.t1Reloaded = false; this.t1StopAt = -1; }
           }
@@ -2737,10 +2894,70 @@ class BoardCPU extends CPU8051 {
             this.sfr[this.TCON] |= 0x80;
             const reload = this.sfr[this.TH1];
             const period = 256 - reload;
-            v = reload + ((v - 256) % (period || 256));
+            t1Ovf = 1 + Math.floor((v - 256) / period);
+            v = reload + ((v - 256) % period);
           }
           this.sfr[this.TL1] = v & 0xFF;
         }
+      }
+    }
+
+    // 4. UART (SCON / SBUF / PCON.SMOD -> TXD=P3.1, RXD=P3.0)
+    const scon = this.sfr[this.SCON];
+    if (scon || this.uartTxActive || this.uartRxActive) {
+      const uMode = (scon >> 6) & 3;
+      const rxd = p3Now & 1;
+      if (uMode === 0) {
+        // Mode 0: 8-bit synchronous shift register, 1 bit / MC
+        for (let k = 0; k < mc; k++) {
+          if (this.uartTxActive) {
+            this.uartTxBits--;
+            this.uartTxShift >>= 1;
+            if (this.uartTxBits > 0) {
+              this.uartRxPinDrive = this.uartTxShift & 1;
+              this.uartTxPin ^= 1;
+            } else {
+              this.sfr[this.SCON] |= 0x02; // TI
+              if (this.uartTxPending) {
+                const nv = this.uartTxPendingVal;
+                this.uartTxPending = false;
+                this._uartLoadTxFrame(nv, 0, this.sfr[this.SCON]);
+              } else {
+                this.uartTxActive = false;
+                this.uartRxPinDrive = 1;
+                this.uartTxPin = 1;
+              }
+            }
+          } else if ((scon & 0x10) && !(this.sfr[this.SCON] & 0x01)) {
+            if (!this.uartRxActive) { this.uartRxActive = true; this.uartRxBit = 0; this.uartRxShift = 0; }
+            this.uartRxShift |= (rxd << this.uartRxBit);
+            this.uartRxBit++;
+            this.uartTxPin ^= 1;
+            if (this.uartRxBit >= 8) {
+              this.sbufRx = this.uartRxShift & 0xFF;
+              this.sfr[this.SCON] |= 0x01; // RI
+              this.uartRxActive = false;
+              this.uartTxPin = 1;
+            }
+          }
+        }
+      } else {
+        const smod = (this.sfr[this.PCON] & 0x80) !== 0;
+        let ticks = 0;
+        if (uMode === 2) {
+          // Mode 2: fosc/64 (SMOD=0 -> 3 ticks/MC) or fosc/32 (SMOD=1 -> 6 ticks/MC)
+          ticks = mc * (smod ? 6 : 3);
+        } else if (t1Ovf > 0) {
+          // Mode 1 & 3: Timer 1 overflow / 32 (SMOD=0) or / 16 (SMOD=1)
+          if (smod) {
+            ticks = t1Ovf;
+          } else {
+            const sum = this.uartDiv2 + t1Ovf;
+            ticks = sum >> 1;
+            this.uartDiv2 = sum & 1;
+          }
+        }
+        for (let k = 0; k < ticks; k++) this._uartTick16(uMode, scon, rxd);
       }
     }
   }
@@ -3550,11 +3767,14 @@ class WiringEngine {
       const psw = cpu.sfr[cpu.PSW];
       const ie = cpu.sfr[cpu.IE];
       const tcon = cpu.sfr[cpu.TCON];
+      const scon = cpu.sfr[cpu.SCON];
+      const pcon = cpu.sfr[cpu.PCON];
       const flags = [
         ['CY', (psw >> 7) & 1], ['AC', (psw >> 6) & 1], ['F0', (psw >> 5) & 1], ['OV', (psw >> 2) & 1], ['P', psw & 1],
-        ['EA', (ie >> 7) & 1], ['ET1', (ie >> 3) & 1], ['EX1', (ie >> 2) & 1], ['ET0', (ie >> 1) & 1], ['EX0', ie & 1],
+        ['EA', (ie >> 7) & 1], ['ES', (ie >> 4) & 1], ['ET1', (ie >> 3) & 1], ['EX1', (ie >> 2) & 1], ['ET0', (ie >> 1) & 1], ['EX0', ie & 1],
         ['TR1', (tcon >> 6) & 1], ['TF1', (tcon >> 7) & 1], ['TR0', (tcon >> 4) & 1], ['TF0', (tcon >> 5) & 1],
-        ['IT1', (tcon >> 2) & 1], ['IE1', (tcon >> 3) & 1], ['IT0', tcon & 1], ['IE0', (tcon >> 1) & 1]
+        ['IT1', (tcon >> 2) & 1], ['IE1', (tcon >> 3) & 1], ['IT0', tcon & 1], ['IE0', (tcon >> 1) & 1],
+        ['REN', (scon >> 4) & 1], ['TI', (scon >> 1) & 1], ['RI', scon & 1], ['TB8', (scon >> 3) & 1], ['RB8', (scon >> 2) & 1], ['SM2', (scon >> 5) & 1]
       ];
       this.flagsRow.innerHTML = flags.map(([n, v]) => `<span class="flag-chip ${v ? 'set' : ''}">${n}=${v}</span>`).join('');
 
@@ -3572,6 +3792,18 @@ class WiringEngine {
         const v = n ? (tmod >> 4) : tmod;
         return `${(v & 4) ? 'CNT' : 'TMR'} M${v & 3}${(v & 8) ? ' G' : ''}`;
       };
+      const uMode = (scon >> 6) & 3;
+      const smod = (pcon >> 7) & 1;
+      const fosc = parseInt(selClock.value, 10);
+      let uartDesc = `M${uMode}`;
+      if (uMode === 0) uartDesc = `M0 ${Math.round(fosc / 12000)}k`;
+      else if (uMode === 2) uartDesc = `M2 ${Math.round(fosc / (smod ? 32 : 64))}`;
+      else if ((tcon & 0x40) && (tmod & 0x70) === 0x20) {
+        const baud = Math.round((fosc / 12) / ((256 - cpu.sfr[cpu.TH1]) * (smod ? 16 : 32)));
+        uartDesc = `M${uMode} ${baud}`;
+      } else {
+        uartDesc = `M${uMode} T1?`;
+      }
       const timerList = [
         ['TMOD', `${hex2(tmod)}H`],
         ['TCON', `${hex2(tcon)}H`],
@@ -3579,6 +3811,10 @@ class WiringEngine {
         ['T1', tmodDesc(1)],
         ['TH0:TL0', `${hex2(cpu.sfr[cpu.TH0])}${hex2(cpu.sfr[cpu.TL0])}H`],
         ['TH1:TL1', `${hex2(cpu.sfr[cpu.TH1])}${hex2(cpu.sfr[cpu.TL1])}H`],
+        ['SCON', `${hex2(scon)}H`],
+        ['SBUF TX/RX', `${hex2(cpu.sbufTx)}/${hex2(cpu.sbufRx)}`],
+        ['PCON', `${hex2(pcon)}H`],
+        ['UART', uartDesc],
         ['IE', `${hex2(ie)}H`],
         ['IP', `${hex2(cpu.sfr[cpu.IP])}H`],
         ['ISR LVL', cpu.isrStack.length ? `L${cpu.isrStack[cpu.isrStack.length - 1]}` : 'MAIN']
@@ -3649,6 +3885,12 @@ class WiringEngine {
         this.engine.add({ b: 0, p: 1, bit: 0 }, { b: 1, p: 3, bit: 3 });
         this.engine.add({ b: 0, p: 1, bit: 7 }, { b: 1, p: 3, bit: 5 });
         this.changed('已套用 DEMO11 接線：A.P1.0 → B.P3.3 (INT1 / GATE)、A.P1.7 → B.P3.5 (T1 計數輸入)', 'ok');
+      });
+      $('btnWireUart').addEventListener('click', () => {
+        this.engine.clear();
+        this.engine.add({ b: 0, p: 3, bit: 1 }, { b: 1, p: 3, bit: 0 });
+        this.engine.add({ b: 0, p: 3, bit: 0 }, { b: 1, p: 3, bit: 1 });
+        this.changed('已套用 UART 交叉接線：A.P3.1 (TXD) ↔ B.P3.0 (RXD)、A.P3.0 (RXD) ↔ B.P3.1 (TXD)', 'ok');
       });
       $('btnWireSwap').addEventListener('click', () => {
         const list = this.engine.serialize().map(w => ({ a: { ...w.a, b: 1 - w.a.b }, b: { ...w.b, b: 1 - w.b.b } }));
