@@ -4,6 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dual 8051 Board Simulator · 雙板互連模擬器</title>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-5B9PKM46ZD"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-5B9PKM46ZD');
+</script>
+<!-- Microsoft Clarity -->
+<script type="text/javascript">
+  (function(c,l,a,r,i,t,y){
+    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+  })(window, document, "clarity", "script", "zsdwvsqbjf");
+</script>
 <style>
   :root {
     --bg: #f4f4f5;
@@ -3536,6 +3552,7 @@ class WiringEngine {
           this.codeInput.value = ev.target.result;
           store.set('code' + this.letter, this.codeInput.value);
           this.breakpoints.clear();
+          trackEvent('sim_load_file', { board: 'dual', slot: this.letter });
           assembleBoards([this]);
         };
         reader.readAsText(file);
@@ -3912,7 +3929,10 @@ class WiringEngine {
     tryAdd(a, b) {
       const err = this.engine.add(a, b);
       if (err) this.say(err, 'err');
-      else this.changed(`已接線：${WiringEngine.label(a)} ↔ ${WiringEngine.label(b)}`, 'ok');
+      else {
+        this.changed(`已接線：${WiringEngine.label(a)} ↔ ${WiringEngine.label(b)}`, 'ok');
+        trackEvent('wire_add', { board: 'dual', wire_count: this.engine.wires.length });
+      }
     }
 
     pinClicked(e) {
@@ -4039,6 +4059,10 @@ class WiringEngine {
     wiring.apply();
   }
 
+  function trackEvent(name, params) {
+    if (typeof window.gtag === 'function') window.gtag('event', name, params);
+  }
+
   function assembleBoards(list) {
     stopRun(null);
     let ok = true;
@@ -4052,6 +4076,9 @@ class WiringEngine {
     else setStatus('READY', '');
     renderAll(true);
     for (const b of boards) b.updateGutter();
+    if (list.some(b => b.codeInput.value.trim())) {
+      trackEvent('sim_assemble', { board: 'dual', ok, count: list.length });
+    }
     return ok;
   }
 
@@ -4085,6 +4112,7 @@ class WiringEngine {
     btnRun.textContent = 'PAUSE';
     setStatus('RUNNING', 'running');
     for (const b of boards) b.updateGutter();
+    trackEvent('sim_run', { board: 'dual', wire_count: wiring.wires.length });
     lastFrameTs = performance.now();
     rafId = requestAnimationFrame(runLoop);
   }

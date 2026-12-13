@@ -4,6 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MPC82G516 / 8051 Board Simulator</title>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LBJ2D6CDC0"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LBJ2D6CDC0');
+</script>
+<!-- Microsoft Clarity -->
+<script type="text/javascript">
+  (function(c,l,a,r,i,t,y){
+    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+  })(window, document, "clarity", "script", "zsdw0m7vxo");
+</script>
 <style>
   :root {
     --bg: #f4f4f5;
@@ -2896,6 +2912,10 @@ class CPU8051 {
     stateDot.className = 'state-dot' + (mode ? ' ' + mode : '');
   }
 
+  function trackEvent(name, params) {
+    if (typeof window.gtag === 'function') window.gtag('event', name, params);
+  }
+
   function doAssemble() {
     stopRun();
     errorLines.clear();
@@ -2906,6 +2926,7 @@ class CPU8051 {
       consoleBox.innerHTML = res.errors.map(e => `<div class="err">${e.message}</div>`).join('');
       setStatus('ASM ERROR', 'error');
       updateGutter();
+      trackEvent('sim_assemble', { board: 'single', ok: false });
       return false;
     }
 
@@ -2920,6 +2941,7 @@ class CPU8051 {
     consoleBox.innerHTML = `<div class="ok">ASSEMBLE OK · ${res.totalBytes} bytes generated · ${symCount} RAM watch symbols · Ready at 0000H</div>`;
     setStatus('READY', '');
     renderAll(true);
+    trackEvent('sim_assemble', { board: 'single', ok: true });
     return true;
   }
 
@@ -2931,6 +2953,7 @@ class CPU8051 {
     btnRun.textContent = 'PAUSE';
     setStatus('RUNNING', 'running');
     updateGutter();
+    trackEvent('sim_run', { board: 'single' });
     lastFrameTs = performance.now();
     rafId = requestAnimationFrame(runLoop);
   }
@@ -3048,6 +3071,7 @@ class CPU8051 {
     reader.onload = (ev) => {
       codeInput.value = ev.target.result;
       breakpoints.clear();
+      trackEvent('sim_load_file', { board: 'single' });
       doAssemble();
     };
     reader.readAsText(file);
