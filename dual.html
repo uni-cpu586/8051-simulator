@@ -3492,7 +3492,7 @@ class WiringEngine {
               <span><b class="board-badge">${this.letter}</b> <span data-role="codeTitle"></span> · KEIL A51 SOURCE</span>
               <div class="panel-header-actions">
                 <button data-role="btnAsm" title="組譯此板程式 (兩塊板子會一起重置)">ASSEMBLE ${this.letter}</button>
-                ${this.letter === 'B' ? '<button data-role="btnCopyA" title="將 BOARD A 的程式碼直接複製到 BOARD B">COPY FROM A</button>' : ''}
+                <button data-role="btnCopyOther" title="將 BOARD ${this.letter === 'A' ? 'B' : 'A'} 的程式碼直接複製到 BOARD ${this.letter}">COPY FROM ${this.letter === 'A' ? 'B' : 'A'}</button>
                 <button data-role="btnLoad">OPEN .ASM/.TXT</button>
                 <input type="file" data-role="file" accept=".asm,.a51,.txt,.inc" style="display:none">
               </div>
@@ -3586,25 +3586,27 @@ class WiringEngine {
       });
 
       this.q(root, 'btnAsm').addEventListener('click', () => assembleBoards([this]));
-      const btnCopyA = this.q(root, 'btnCopyA');
-      if (btnCopyA) {
+      const btnCopyOther = this.q(root, 'btnCopyOther');
+      if (btnCopyOther) {
+        const otherIdx = 1 - this.idx;
+        const otherLetter = this.letter === 'A' ? 'B' : 'A';
         let copyTimer = null;
-        btnCopyA.addEventListener('click', () => {
-          const srcA = boards[0].codeInput.value;
-          if (!srcA.trim()) {
-            this.consoleBox.innerHTML = '<div>BOARD A 目前沒有程式碼可複製。</div>';
+        btnCopyOther.addEventListener('click', () => {
+          const srcOther = boards[otherIdx].codeInput.value;
+          if (!srcOther.trim()) {
+            this.consoleBox.innerHTML = `<div>BOARD ${otherLetter} 目前沒有程式碼可複製。</div>`;
             return;
           }
-          this.codeInput.value = srcA;
-          store.set('code' + this.letter, srcA);
+          this.codeInput.value = srcOther;
+          store.set('code' + this.letter, srcOther);
           this.breakpoints.clear();
           this.errorLines.clear();
           this.updateGutter();
-          trackEvent('sim_copy_a_to_b', { board: 'dual' });
+          trackEvent('sim_copy_board', { board: 'dual', from: otherLetter, to: this.letter });
           assembleBoards([this]);
-          btnCopyA.textContent = 'COPIED ✓';
+          btnCopyOther.textContent = 'COPIED ✓';
           clearTimeout(copyTimer);
-          copyTimer = setTimeout(() => { btnCopyA.textContent = 'COPY FROM A'; }, 1200);
+          copyTimer = setTimeout(() => { btnCopyOther.textContent = `COPY FROM ${otherLetter}`; }, 1200);
         });
       }
       const fileInput = this.q(root, 'file');
