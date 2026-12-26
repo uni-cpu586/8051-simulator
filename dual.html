@@ -542,12 +542,12 @@
     background: #27272c;
     color: #f4f4f5;
     border: 1px solid #52525b;
-    border-bottom-width: 3px;
+    box-shadow: 0 2px 0 #3f3f46;
     border-radius: 2px;
     font-family: var(--mono);
     cursor: pointer;
     user-select: none;
-    touch-action: manipulation;
+    touch-action: none;
   }
 
   .key-cap:hover {
@@ -558,7 +558,7 @@
     background: #f4f4f5;
     color: #111113;
     border-color: #ffffff;
-    border-bottom-width: 1px;
+    box-shadow: none;
     transform: translateY(2px);
   }
 
@@ -1801,6 +1801,8 @@ class CPU8051 {
     this.keyPhysical = new Uint8Array(16); // 0=released, 1=pressed
     this.keyLatched = new Uint8Array(16);
     this.keyBounceEvents = Array.from({ length: 16 }, () => []);
+    this.keyPressCycle = new Float64Array(16);
+    this.keyReleaseAtCycle = new Float64Array(16);
 
     // Display POV accumulators (cleared per frame)
     this.ledOnCycles = new Float64Array(8);
@@ -1832,6 +1834,14 @@ class CPU8051 {
     this.cycles = 0;
     this.isrStack = []; // stack of priority levels (0=low, 1=high)
     this.prevP3 = 0xFF;
+    for (let i = 0; i < 16; i++) {
+      if (this.keyReleaseAtCycle[i] > 0) {
+        this.keyReleaseAtCycle[i] = 0;
+        this.keyPhysical[i] = this.keyLatched[i];
+      }
+      this.keyPressCycle[i] = 0;
+      this.keyBounceEvents[i] = [];
+    }
     this.clearFrameAccum();
   }
 
@@ -1842,8 +1852,21 @@ class CPU8051 {
     this.frameCycles = 0;
   }
 
-  setKeyPhysical(idx, pressed) {
+  setKeyPhysical(idx, pressed, minHoldCycles = 0) {
     const newState = pressed ? 1 : 0;
+    if (newState === 1) {
+      this.keyReleaseAtCycle[idx] = 0;
+      this.keyPressCycle[idx] = this.cycles;
+    } else if (minHoldCycles > 0 && this.keyPhysical[idx] === 1) {
+      const releaseAt = this.keyPressCycle[idx] + minHoldCycles;
+      if (this.cycles < releaseAt) {
+        this.keyReleaseAtCycle[idx] = releaseAt;
+        return;
+      }
+      this.keyReleaseAtCycle[idx] = 0;
+    } else {
+      this.keyReleaseAtCycle[idx] = 0;
+    }
     if (this.keyPhysical[idx] === newState) return;
     this.keyPhysical[idx] = newState;
     if (this.bounceEnabled) {
@@ -1866,6 +1889,11 @@ class CPU8051 {
   }
 
   getEffectiveKey(idx) {
+    const rel = this.keyReleaseAtCycle[idx];
+    if (rel > 0 && this.cycles >= rel) {
+      this.keyReleaseAtCycle[idx] = 0;
+      this.setKeyPhysical(idx, false, 0);
+    }
     const evs = this.keyBounceEvents[idx];
     if (evs.length === 0) return this.keyPhysical[idx];
     let state = this.keyPhysical[idx];
@@ -2714,14 +2742,19 @@ class BoardCPU extends CPU8051 {
   }
 
   // ---- Fast paths (performance: two CPUs must run in lock-step in real time) ----
-  setKeyPhysical(idx, pressed) {
-    super.setKeyPhysical(idx, pressed);
+  setKeyPhysical(idx, pressed, minHoldCycles = 0) {
+    super.setKeyPhysical(idx, pressed, minHoldCycles);
     this._anyKey = true;
   }
   keysIdle() {
     if (!this._anyKey) return true;
     let any = false;
     for (let i = 0; i < 16; i++) {
+      const rel = this.keyReleaseAtCycle[i];
+      if (rel > 0 && this.cycles >= rel) {
+        this.keyReleaseAtCycle[i] = 0;
+        super.setKeyPhysical(i, false, 0);
+      }
       if (this.keyPhysical[i] || this.keyBounceEvents[i].length) { any = true; break; }
     }
     this._anyKey = any;
@@ -3351,23 +3384,31 @@ class WiringEngine {
         const pressStart = (e) => {
           if (e.button === 2 || e.shiftKey) return;
           e.preventDefault();
+          try { btn.setPointerCapture(e.pointerId); } catch (_) {}
           if (!cpu.keyLatched[i]) {
             cpu.setKeyPhysical(i, true);
             this.syncKeyVisual(i);
-            if (!running) renderAll(true);
+            if (running) wiring.apply();
+            else renderAll(true);
           }
         };
         const pressEnd = (e) => {
           if (e.button === 2) return;
+          try { if (btn.hasPointerCapture && btn.hasPointerCapture(e.pointerId)) btn.releasePointerCapture(e.pointerId); } catch (_) {}
           if (!cpu.keyLatched[i]) {
-            cpu.setKeyPhysical(i, false);
+            let minHold = 0;
+            if (running) {
+              const fosc = parseInt(selClock.value, 10);
+              const speed = parseFloat(selSpeed.value);
+              minHold = Math.max(1500, Math.round((fosc / 12) * Math.min(0.03, 0.12 * speed)));
+            }
+            cpu.setKeyPhysical(i, false, minHold);
             this.syncKeyVisual(i);
             if (!running) renderAll(true);
           }
         };
         btn.addEventListener('pointerdown', pressStart);
         btn.addEventListener('pointerup', pressEnd);
-        btn.addEventListener('pointerleave', (e) => { if (e.buttons === 1) pressEnd(e); });
         btn.addEventListener('pointercancel', pressEnd);
         btn.addEventListener('click', (e) => { if (e.shiftKey) this.toggleKeyLatch(i); });
         btn.addEventListener('contextmenu', (e) => { e.preventDefault(); this.toggleKeyLatch(i); });
@@ -3387,7 +3428,8 @@ class WiringEngine {
     syncKeyVisual(i) {
       const el = this.keyEls[i];
       if (!el) return;
-      el.classList.toggle('pressed', this.cpu.keyPhysical[i] === 1);
+      const visuallyPressed = this.cpu.keyLatched[i] === 1 || (this.cpu.keyPhysical[i] === 1 && this.cpu.keyReleaseAtCycle[i] === 0);
+      el.classList.toggle('pressed', visuallyPressed);
       el.classList.toggle('latched', this.cpu.keyLatched[i] === 1);
     }
 
@@ -3450,6 +3492,7 @@ class WiringEngine {
               <span><b class="board-badge">${this.letter}</b> <span data-role="codeTitle"></span> · KEIL A51 SOURCE</span>
               <div class="panel-header-actions">
                 <button data-role="btnAsm" title="組譯此板程式 (兩塊板子會一起重置)">ASSEMBLE ${this.letter}</button>
+                ${this.letter === 'B' ? '<button data-role="btnCopyA" title="將 BOARD A 的程式碼直接複製到 BOARD B">COPY FROM A</button>' : ''}
                 <button data-role="btnLoad">OPEN .ASM/.TXT</button>
                 <input type="file" data-role="file" accept=".asm,.a51,.txt,.inc" style="display:none">
               </div>
@@ -3543,6 +3586,27 @@ class WiringEngine {
       });
 
       this.q(root, 'btnAsm').addEventListener('click', () => assembleBoards([this]));
+      const btnCopyA = this.q(root, 'btnCopyA');
+      if (btnCopyA) {
+        let copyTimer = null;
+        btnCopyA.addEventListener('click', () => {
+          const srcA = boards[0].codeInput.value;
+          if (!srcA.trim()) {
+            this.consoleBox.innerHTML = '<div>BOARD A 目前沒有程式碼可複製。</div>';
+            return;
+          }
+          this.codeInput.value = srcA;
+          store.set('code' + this.letter, srcA);
+          this.breakpoints.clear();
+          this.errorLines.clear();
+          this.updateGutter();
+          trackEvent('sim_copy_a_to_b', { board: 'dual' });
+          assembleBoards([this]);
+          btnCopyA.textContent = 'COPIED ✓';
+          clearTimeout(copyTimer);
+          copyTimer = setTimeout(() => { btnCopyA.textContent = 'COPY FROM A'; }, 1200);
+        });
+      }
       const fileInput = this.q(root, 'file');
       this.q(root, 'btnLoad').addEventListener('click', () => fileInput.click());
       fileInput.addEventListener('change', (e) => {
@@ -4122,6 +4186,14 @@ class WiringEngine {
     const wasRunning = running;
     running = false;
     if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+    for (const b of boards) {
+      for (let i = 0; i < 16; i++) {
+        if (b.cpu.keyReleaseAtCycle[i] > 0) {
+          b.cpu.setKeyPhysical(i, false, 0);
+          b.syncKeyVisual(i);
+        }
+      }
+    }
     btnRun.textContent = 'RUN';
     if (statusText && (wasRunning || statusText !== 'PAUSED')) setStatus(statusText, '');
     renderAll(true);
@@ -4138,6 +4210,7 @@ class WiringEngine {
     const act = activeBoards();
     const endT = sysCycles() + target;
     const hasBp = act.some(b => b.breakpoints.size > 0);
+    const hasNets = wiring.nets.length > 0;
     const t0 = performance.now();
     let hit = null;
     let n = 0;
@@ -4146,14 +4219,14 @@ class WiringEngine {
       let b = act[0];
       if (act.length > 1 && act[1].cpu.cycles < b.cpu.cycles) b = act[1];
       if (b.cpu.cycles >= endT) break;
-      wiring.apply();
+      if (hasNets) wiring.apply();
       b.cpu.step();
       if (hasBp && b.breakpoints.size) {
         const ln = b.assembled.pcToLine[b.cpu.pc];
         if (ln > 0 && b.breakpoints.has(ln)) { hit = b; break; }
       }
-      // Safety valve: never block the UI for more than ~40 ms per frame
-      if ((++n & 4095) === 0 && performance.now() - t0 > 40) break;
+      // Safety valve: keep UI responsive (~60fps) for snappy key & pointer input
+      if ((++n & 2047) === 0 && performance.now() - t0 > 14) break;
     }
 
     frameCounter++;
