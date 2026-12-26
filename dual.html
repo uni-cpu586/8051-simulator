@@ -3501,7 +3501,7 @@ class WiringEngine {
               <span><b class="board-badge">${this.letter}</b> <span data-role="codeTitle"></span> · KEIL A51 SOURCE</span>
               <div class="panel-header-actions">
                 <button data-role="btnAsm" title="組譯此板程式 (兩塊板子會一起重置)">ASSEMBLE ${this.letter}</button>
-                <button data-role="btnCopyToOther" title="將 BOARD ${this.letter} 的程式碼直接複製到 BOARD ${this.letter === 'A' ? 'B' : 'A'}">COPY TO ${this.letter === 'A' ? 'B' : 'A'}</button>
+                <button data-role="btnCopyToOther" title="將 BOARD ${this.letter} 的程式碼直接複製到 BOARD ${this.letter === 'A' ? 'B' : 'A'} 並自動 ASSEMBLE ALL">COPY TO ${this.letter === 'A' ? 'B' : 'A'}</button>
                 <button data-role="btnLoad">OPEN .ASM/.TXT</button>
                 <input type="file" data-role="file" accept=".asm,.a51,.txt,.inc" style="display:none">
               </div>
@@ -3613,8 +3613,10 @@ class WiringEngine {
           target.errorLines.clear();
           target.updateGutter();
           trackEvent('sim_copy_board', { board: 'dual', from: this.letter, to: otherLetter });
-          assembleBoards([target]);
-          this.consoleBox.innerHTML = `<div class="ok">已將 BOARD ${this.letter} 的程式碼複製並組譯到 BOARD ${otherLetter}。</div>`;
+          const ok = assembleBoards(boards);
+          if (ok) {
+            this.consoleBox.innerHTML = `<div class="ok">已將 BOARD ${this.letter} 的程式碼複製到 BOARD ${otherLetter}，並完成 ASSEMBLE ALL。</div>`;
+          }
           btnCopyToOther.textContent = 'COPIED ✓';
           clearTimeout(copyTimer);
           copyTimer = setTimeout(() => { btnCopyToOther.textContent = `COPY TO ${otherLetter}`; }, 1200);
