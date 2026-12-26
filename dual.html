@@ -3386,6 +3386,13 @@ class WiringEngine {
           e.preventDefault();
           try { btn.setPointerCapture(e.pointerId); } catch (_) {}
           if (!cpu.keyLatched[i]) {
+            // Release any other key still finishing its deferred minimum-hold pulse to avoid key overlap
+            for (let j = 0; j < 16; j++) {
+              if (j !== i && cpu.keyReleaseAtCycle[j] > 0) {
+                cpu.setKeyPhysical(j, false, 0);
+                this.syncKeyVisual(j);
+              }
+            }
             cpu.setKeyPhysical(i, true);
             this.syncKeyVisual(i);
             if (running) wiring.apply();
@@ -3400,7 +3407,9 @@ class WiringEngine {
             if (running) {
               const fosc = parseInt(selClock.value, 10);
               const speed = parseFloat(selSpeed.value);
-              minHold = Math.max(1500, Math.round((fosc / 12) * Math.min(0.03, 0.12 * speed)));
+              // Hold at least ~220ms of simulated 8051 time (capped at ~300ms wall-clock in slow-mo)
+              // so quick clicks reliably pass 2-sample software debounce loops (e.g. R3=#100)
+              minHold = Math.max(2000, Math.round((fosc / 12) * Math.min(0.22, 0.30 * speed)));
             }
             cpu.setKeyPhysical(i, false, minHold);
             this.syncKeyVisual(i);
@@ -4229,8 +4238,8 @@ class WiringEngine {
         const ln = b.assembled.pcToLine[b.cpu.pc];
         if (ln > 0 && b.breakpoints.has(ln)) { hit = b; break; }
       }
-      // Safety valve: keep UI responsive (~60fps) for snappy key & pointer input
-      if ((++n & 2047) === 0 && performance.now() - t0 > 14) break;
+      // Safety valve: keep real-time throughput while preventing UI freeze
+      if ((++n & 8191) === 0 && performance.now() - t0 > 35) break;
     }
 
     frameCounter++;
