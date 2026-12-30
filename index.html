@@ -783,8 +783,84 @@
   .topbar-right {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
+  }
+
+  /* Language Switcher (devilsplan-inspired) */
+  .lang-menu-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+  .lang-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
+    font-family: var(--sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .lang-trigger:hover {
+    background: #e4e4e7;
+  }
+  .lang-dropdown {
+    position: absolute;
+    top: calc(100% + 5px);
+    right: 0;
+    min-width: 132px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+    padding: 4px;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 900;
+  }
+  .lang-dropdown.open {
+    display: flex;
+  }
+  .lang-opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 6px 9px;
+    font-family: var(--sans);
+    font-size: 12px;
+    color: var(--ink-muted);
+    text-align: left;
+    border-radius: 2px;
+    cursor: pointer;
+  }
+  .lang-opt:hover {
+    background: var(--surface-alt);
+    color: var(--ink);
+  }
+  .lang-opt .lang-chk {
+    opacity: 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .lang-opt.active {
+    background: var(--ink);
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .lang-opt.active .lang-chk {
+    opacity: 1;
   }
 
   .guide-trigger {
@@ -1210,26 +1286,26 @@
     <div class="brand">
       <h1>MPC82G516 / 8051 SIMULATOR</h1>
       <span class="sub">P0:7-SEG · P4:SCAN(0E8H) · P1:LED · P2/P3:KEYS · ACTIVE-LOW · BIT0=LEFT</span>
-      <nav class="mode-switch" aria-label="模擬模式切換">
-        <span class="ms-active" aria-current="page">單板</span>
-        <a href="dual.html?switch=1" id="linkDualMode" title="切換到雙板互連模擬器">雙板</a>
+      <nav class="mode-switch" data-i18n-aria="modeSwitchAria" aria-label="模擬模式切換">
+        <span class="ms-active" aria-current="page" data-i18n="modeSingle">單板</span>
+        <a href="dual.html?switch=1" id="linkDualMode" data-i18n="modeDual" data-i18n-title="modeDualTitle" title="切換到雙板互連模擬器">雙板</a>
       </nav>
     </div>
     <div class="controls">
       <div class="ctrl-group">
-        <button id="btnAssemble" title="組譯程式碼 (Ctrl+Enter)">ASSEMBLE</button>
-        <button id="btnRun" class="primary" title="執行 / 暫停">RUN</button>
-        <button id="btnStep" title="單步執行 (F10)">STEP</button>
-        <button id="btnReset" title="重置 MCU 與計時器">RESET</button>
+        <button id="btnAssemble" data-i18n-title="tipAssemble" title="組譯程式碼 (Ctrl+Enter)">ASSEMBLE</button>
+        <button id="btnRun" class="primary" data-i18n-title="tipRun" title="執行 / 暫停">RUN</button>
+        <button id="btnStep" data-i18n-title="tipStep" title="單步執行 (F10)">STEP</button>
+        <button id="btnReset" data-i18n-title="tipReset" title="重置 MCU 與計時器">RESET</button>
       </div>
       <div class="ctrl-group">
-        <select id="selClock" title="震盪頻率 (12T 模式)">
+        <select id="selClock" data-i18n-title="tipClock" title="震盪頻率 (12T 模式)">
           <option value="12000000" selected>12.000 MHz</option>
           <option value="11059200">11.0592 MHz</option>
           <option value="16000000">16.000 MHz</option>
           <option value="24000000">24.000 MHz</option>
         </select>
-        <select id="selSpeed" title="模擬速度倍率">
+        <select id="selSpeed" data-i18n-title="tipSpeed" title="模擬速度倍率">
           <option value="0.05">0.05x</option>
           <option value="0.1">0.1x</option>
           <option value="0.25">0.25x</option>
@@ -1240,7 +1316,7 @@
         </select>
       </div>
       <div class="ctrl-group">
-        <button id="btnTheme" title="切換 LED 與七段顯示器發光色">LED: RED</button>
+        <button id="btnTheme" data-i18n-title="tipTheme" title="切換 LED 與七段顯示器發光色">LED: RED</button>
       </div>
     </div>
     <div class="topbar-right">
@@ -1250,7 +1326,19 @@
         <span>CYCLES: <strong id="stCycles">0</strong></span>
         <span>TIME: <strong id="stTime">0.00 ms</strong></span>
       </div>
-      <button type="button" id="btnGuide" class="guide-trigger" title="板子操作與使用說明">
+      <div class="lang-menu-wrap" id="langWrap">
+        <button type="button" id="btnLang" class="lang-trigger" aria-haspopup="menu" aria-expanded="false" data-i18n-aria="langAria" aria-label="語言">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>
+          </svg>
+          <span id="langCurrentLabel">繁體中文</span>
+        </button>
+        <div class="lang-dropdown" id="langDropdown" role="menu">
+          <button type="button" class="lang-opt active" data-lang="zh-TW" role="menuitem"><span>繁體中文</span><span class="lang-chk">✓</span></button>
+          <button type="button" class="lang-opt" data-lang="en" role="menuitem"><span>English</span><span class="lang-chk">✓</span></button>
+        </div>
+      </div>
+      <button type="button" id="btnGuide" class="guide-trigger" data-i18n-title="tipGuide" title="板子操作與使用說明">
         <span class="ic-badge" aria-hidden="true">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="6" y="6" width="12" height="12" rx="1.5"/>
@@ -1258,7 +1346,7 @@
             <circle cx="9.5" cy="9.5" r="1" fill="currentColor" stroke="none"/>
           </svg>
         </span>
-        <span>使用說明</span>
+        <span data-i18n="btnGuideLabel">使用說明</span>
         <span class="q-pill">?</span>
       </button>
     </div>
@@ -1271,10 +1359,10 @@
       <div class="panel-header">
         <span>KEIL A51 SOURCE</span>
         <div class="panel-header-actions">
-          <span class="save-badge" id="saveBadge" title="程式碼會自動儲存在此裝置的瀏覽器">自動儲存就緒</span>
-          <button id="btnDebugToggle" title="顯示或隱藏暫存器、PC、記憶體等 Debug 面板">DEBUG: 顯示</button>
+          <span class="save-badge" id="saveBadge" data-i18n-title="tipSaveBadge" title="程式碼會自動儲存在此裝置的瀏覽器">自動儲存就緒</span>
+          <button id="btnDebugToggle" data-i18n-title="tipDebugToggle" title="顯示或隱藏暫存器、PC、記憶體等 Debug 面板">DEBUG: 隱藏</button>
           <button id="btnLoadFile">OPEN .ASM/.TXT</button>
-          <button id="btnClearCode" title="清空目前程式碼">清空</button>
+          <button id="btnClearCode" data-i18n="btnClearCode" data-i18n-title="tipClearCode" title="清空目前程式碼">清空</button>
           <input type="file" id="fileInput" accept=".asm,.a51,.txt,.inc" style="display:none">
         </div>
       </div>
@@ -1282,7 +1370,7 @@
         <div id="gutter" class="gutter"></div>
         <div class="code-scroller">
           <div id="pcBar" class="pc-highlight-bar"></div>
-          <textarea id="codeInput" placeholder="在此貼上 Keil A51 程式碼..." spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+          <textarea id="codeInput" data-i18n-placeholder="codePh" placeholder="在此貼上 Keil A51 程式碼..." spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
         </div>
       </div>
       <div id="consoleBox" class="console-box"></div>
@@ -1320,15 +1408,15 @@
             <div class="hw-module-head">
               <span class="title">16-KEY INPUT (P2 &amp; P3, PRESS = 0)</span>
               <div class="keypad-controls">
-                <button id="btnKeyMode" class="hw-btn-mini" title="切換直連 16 鍵 (P2+P3) 或 P2 4x4 矩陣模式">MODE: DIRECT (P2+P3)</button>
-                <button id="btnBounce" class="hw-btn-mini" title="開啟後按鍵按下/放開會產生約 10ms 機械彈跳雜訊">BOUNCE: OFF</button>
-                <button id="btnReleaseAll" class="hw-btn-mini" title="放開所有鎖定的按鍵">RELEASE ALL</button>
+                <button id="btnKeyMode" class="hw-btn-mini" data-i18n-title="tipKeyMode" title="切換直連 16 鍵 (P2+P3) 或 P2 4x4 矩陣模式">MODE: DIRECT (P2+P3)</button>
+                <button id="btnBounce" class="hw-btn-mini" data-i18n-title="tipBounce" title="開啟後按鍵按下/放開會產生約 10ms 機械彈跳雜訊">BOUNCE: OFF</button>
+                <button id="btnReleaseAll" class="hw-btn-mini" data-i18n-title="tipRelease" title="放開所有鎖定的按鍵">RELEASE ALL</button>
               </div>
             </div>
             <div id="keypadGrid" class="keypad-grid"></div>
             <div class="keypad-hint">
               <span id="keyPortReadout">P2=FFH (11111111B) | P3=FFH (11111111B)</span>
-              <span>左鍵點擊=瞬時按下 · 右鍵或 Shift+點擊=鎖定按住 · 快捷鍵 1-8 / Q-I</span>
+              <span data-i18n="keypadHintRight">左鍵點擊=瞬時按下 · 右鍵或 Shift+點擊=鎖定按住 · 快捷鍵 1-8 / Q-I</span>
             </div>
           </div>
         </div>
@@ -1374,12 +1462,12 @@
   <!-- COMPACT FOOTER -->
   <footer class="site-footer">
     <div class="sf-left">
-      <span>© 2026 8051 / MPC82G516 Simulator · 個人製作教學練習工具（非官方）</span>
+      <span data-i18n="footerCopy">© 2026 8051 / MPC82G516 Simulator · 個人製作教學練習工具（非官方）</span>
     </div>
     <div class="sf-right">
-      <button type="button" class="sf-btn" id="btnFooterGuide">使用說明</button>
-      <button type="button" class="sf-btn" id="btnFooterPrivacy">隱私與說明</button>
-      <button type="button" class="sf-btn" id="btnFooterContact">匿名聯絡作者</button>
+      <button type="button" class="sf-btn" id="btnFooterGuide" data-i18n="footerGuide">使用說明</button>
+      <button type="button" class="sf-btn" id="btnFooterPrivacy" data-i18n="footerPrivacy">隱私與說明</button>
+      <button type="button" class="sf-btn" id="btnFooterContact" data-i18n="footerContact">匿名聯絡作者</button>
       <span class="sf-ver">v2.0</span>
     </div>
   </footer>
@@ -1394,31 +1482,31 @@
           <rect x="6" y="6" width="12" height="12" rx="1.5"/>
           <path d="M9 1v5M15 1v5M9 18v5M15 18v5M1 9h5M1 15h5M18 9h5M18 15h5"/>
         </svg>
-        歡迎使用 8051 / MPC82G516 模擬器
+        <span data-i18n="welcomeTitle">歡迎使用 8051 / MPC82G516 模擬器</span>
       </h2>
-      <button type="button" class="modal-close" data-close-modal="welcomeModal" aria-label="關閉">✕</button>
+      <button type="button" class="modal-close" data-close-modal="welcomeModal" data-i18n-aria="closeAria" aria-label="關閉">✕</button>
     </div>
     <div class="modal-body">
-      <p class="welcome-intro">請選擇這次要使用的模擬環境（之後隨時都能從左上角「單板 / 雙板」切換）：</p>
+      <p class="welcome-intro" data-i18n="welcomeIntro">請選擇這次要使用的模擬環境（之後隨時都能從左上角「單板 / 雙板」切換）：</p>
       <div class="mode-cards">
         <button type="button" class="mode-card" id="btnChooseSingle">
           <span class="mc-tag">SINGLE BOARD</span>
-          <span class="mc-title">單板模擬器</span>
-          <span class="mc-desc">單顆 MPC82G516 開發板，程式碼、七段顯示器、LED、16 鍵與 Debug 面板同頁操作，適合日常語法與周邊練習。</span>
-          <span class="mc-cta">進入單板模擬 →</span>
+          <span class="mc-title" data-i18n="mcSingleTitle">單板模擬器</span>
+          <span class="mc-desc" data-i18n="mcSingleDesc">單顆 MPC82G516 開發板，程式碼、七段顯示器、LED、16 鍵與 Debug 面板同頁操作，適合日常語法與周邊練習。</span>
+          <span class="mc-cta" data-i18n="mcSingleCta">進入單板模擬 →</span>
         </button>
         <button type="button" class="mode-card" id="btnChooseDual">
           <span class="mc-tag">DUAL BOARD</span>
-          <span class="mc-title">雙板互連模擬器</span>
-          <span class="mc-desc">兩塊 8051 同步運行，支援視覺化接腳導引線互連，適合測試 Counter 計數、外部中斷與 UART 雙機通訊。</span>
-          <span class="mc-cta">進入雙板模擬 →</span>
+          <span class="mc-title" data-i18n="mcDualTitle">雙板互連模擬器</span>
+          <span class="mc-desc" data-i18n="mcDualDesc">兩塊 8051 同步運行，支援視覺化接腳導引線互連，適合測試 Counter 計數、外部中斷與 UART 雙機通訊。</span>
+          <span class="mc-cta" data-i18n="mcDualCta">進入雙板模擬 →</span>
         </button>
       </div>
     </div>
     <div class="modal-foot">
       <label class="welcome-remember">
         <input type="checkbox" id="chkRememberMode" checked>
-        <span>記住我的選擇（下次進站自動進入）</span>
+        <span data-i18n="welcomeRemember">記住我的選擇（下次進站自動進入）</span>
       </label>
     </div>
   </div>
@@ -1433,18 +1521,18 @@
           <rect x="6" y="6" width="12" height="12" rx="1.5"/>
           <path d="M9 1v5M15 1v5M9 18v5M15 18v5M1 9h5M1 15h5M18 9h5M18 15h5"/>
         </svg>
-        8051 單板模擬器使用說明
+        <span data-i18n="guideTitle">8051 單板模擬器使用說明</span>
       </h2>
-      <button type="button" class="modal-close" data-close-modal="guideModal" aria-label="關閉">✕</button>
+      <button type="button" class="modal-close" data-close-modal="guideModal" data-i18n-aria="closeAria" aria-label="關閉">✕</button>
     </div>
     <div class="modal-tabs" role="tablist">
-      <button type="button" class="modal-tab active" data-gtab="start">快速上手</button>
-      <button type="button" class="modal-tab" data-gtab="hw">硬體與按鍵</button>
-      <button type="button" class="modal-tab" data-gtab="debug">Debug 與快捷鍵</button>
-      <button type="button" class="modal-tab" data-gtab="privacy">關於與隱私</button>
+      <button type="button" class="modal-tab active" data-gtab="start" data-i18n="gtabStart">快速上手</button>
+      <button type="button" class="modal-tab" data-gtab="hw" data-i18n="gtabHw">硬體與按鍵</button>
+      <button type="button" class="modal-tab" data-gtab="debug" data-i18n="gtabDebug">Debug 與快捷鍵</button>
+      <button type="button" class="modal-tab" data-gtab="privacy" data-i18n="gtabPrivacy">關於與隱私</button>
     </div>
     <div class="modal-body">
-      <div class="modal-pane active" data-gpane="start">
+      <div class="modal-pane active" data-gpane="start" data-i18n-html="gpaneStartHtml">
         <ol class="guide-steps">
           <li><b>撰寫或載入程式</b>：在左側編輯器貼上 Keil A51 組合語言，或按 <code>OPEN .ASM/.TXT</code> 開啟檔案。程式碼會自動儲存在目前裝置瀏覽器中。</li>
           <li><b>組譯程式碼</b>：按上方 <code>ASSEMBLE</code>（或 <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span>），下方主控台會顯示組譯結果與錯誤行號。</li>
@@ -1452,7 +1540,7 @@
           <li><b>切換雙板互連</b>：需要測試兩塊板子接線、Counter 或 UART 通訊時，點擊左上角 <b>雙板</b> 即可切換。</li>
         </ol>
       </div>
-      <div class="modal-pane" data-gpane="hw">
+      <div class="modal-pane" data-gpane="hw" data-i18n-html="gpaneHwHtml">
         <div class="guide-card">
           <b>板載周邊（低態動作 0 = ON，BIT0 = 左）</b><br>
           • <b>4-DIGIT 7-SEG</b>：P0 控制七段段碼，P4 (0E8H) 控制掃描位數。<br>
@@ -1465,10 +1553,10 @@
           • 游標不在編輯器時，可用鍵盤 <span class="kbd">1</span>–<span class="kbd">8</span> 與 <span class="kbd">Q</span>–<span class="kbd">I</span> 觸發 16 個按鍵。
         </div>
       </div>
-      <div class="modal-pane" data-gpane="debug">
+      <div class="modal-pane" data-gpane="debug" data-i18n-html="gpaneDebugHtml">
         <div class="guide-card">
           <b>可收合 Debug 面板</b><br>
-          點擊編輯器右上角 <code>DEBUG: 顯示 / 隱藏</code>，即可在不需要時隱藏右下方的暫存器、PC、旗標、RAM 與反組譯檢視區，讓版面更清爽。設定會自動記憶。
+          點擊編輯器右上角 <code>DEBUG: 顯示 / 隱藏</code>，即可在需要時展開或收合右下方的暫存器、PC、旗標、RAM 與反組譯檢視區（預設隱藏）。設定會自動記憶。
         </div>
         <div class="guide-card">
           <b>常用操作與快捷鍵</b><br>
@@ -1478,7 +1566,7 @@
           • <b>設定斷點</b>：點擊左側行號列即可切換紅點斷點。
         </div>
       </div>
-      <div class="modal-pane" data-gpane="privacy">
+      <div class="modal-pane" data-gpane="privacy" data-i18n-html="gpanePrivacyHtml">
         <div class="guide-card">
           <b>非官方教學與練習工具</b><br>
           本網站為個人製作之 8051 / MPC82G516 網頁模擬器，僅供學習與實作練習使用；MPC82G516、Keil A51 等相關名稱與規格之權利歸原權利人所有。
@@ -1491,8 +1579,8 @@
       </div>
     </div>
     <div class="modal-foot">
-      <button type="button" id="btnGuideToContact">遇到問題？匿名聯絡作者</button>
-      <button type="button" class="primary" data-close-modal="guideModal">我知道了</button>
+      <button type="button" id="btnGuideToContact" data-i18n="guideToContact">遇到問題？匿名聯絡作者</button>
+      <button type="button" class="primary" data-close-modal="guideModal" data-i18n="guideGotIt">我知道了</button>
     </div>
   </div>
 </div>
@@ -1501,34 +1589,34 @@
 <div class="modal-backdrop" id="contactModal" role="dialog" aria-modal="true" aria-labelledby="contactModalTitle">
   <div class="modal-dialog narrow">
     <div class="modal-head">
-      <h2 class="modal-title" id="contactModalTitle">匿名聯絡作者 / 回饋意見</h2>
-      <button type="button" class="modal-close" data-close-modal="contactModal" aria-label="關閉">✕</button>
+      <h2 class="modal-title" id="contactModalTitle" data-i18n="contactTitle">匿名聯絡作者 / 回饋意見</h2>
+      <button type="button" class="modal-close" data-close-modal="contactModal" data-i18n-aria="closeAria" aria-label="關閉">✕</button>
     </div>
     <div class="modal-body">
       <form class="cf-form" id="contactForm">
-        <p class="cf-note">無需登入、完全匿名；送出後會直接轉達給網站維護者。</p>
+        <p class="cf-note" data-i18n="cfNote">無需登入、完全匿名；送出後會直接轉達給網站維護者。</p>
         <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" style="display:none">
         <div class="cf-field">
-          <label for="cfCategory">回饋類型</label>
+          <label for="cfCategory" data-i18n="cfCatLabel">回饋類型</label>
           <select id="cfCategory" name="category" data-clarity-mask="true">
-            <option value="問題回報 (Bug)">問題回報 (Bug)</option>
-            <option value="功能建議">功能建議</option>
-            <option value="使用疑問">使用疑問</option>
-            <option value="其他">其他</option>
+            <option value="問題回報 (Bug)" data-i18n="cfCatBug">問題回報 (Bug)</option>
+            <option value="功能建議" data-i18n="cfCatFeat">功能建議</option>
+            <option value="使用疑問" data-i18n="cfCatQ">使用疑問</option>
+            <option value="其他" data-i18n="cfCatOther">其他</option>
           </select>
         </div>
         <div class="cf-field">
-          <label for="cfMessage">訊息內容 *</label>
-          <textarea id="cfMessage" name="message" required maxlength="2000" placeholder="請描述遇到的狀況、建議或想法…" data-clarity-mask="true"></textarea>
+          <label for="cfMessage" data-i18n="cfMsgLabel">訊息內容 *</label>
+          <textarea id="cfMessage" name="message" required maxlength="2000" data-i18n-placeholder="cfMsgPh" placeholder="請描述遇到的狀況、建議或想法…" data-clarity-mask="true"></textarea>
         </div>
         <div class="cf-field">
-          <label for="cfReply">聯絡方式（選填，留空即完全匿名）</label>
-          <input type="text" id="cfReply" name="reply_to" maxlength="120" placeholder="若希望收到回覆可留信箱或稱呼，可不填" data-clarity-mask="true">
+          <label for="cfReply" data-i18n="cfReplyLabel">聯絡方式（選填，留空即完全匿名）</label>
+          <input type="text" id="cfReply" name="reply_to" maxlength="120" data-i18n-placeholder="cfReplyPh" placeholder="若希望收到回覆可留信箱或稱呼，可不填" data-clarity-mask="true">
         </div>
         <div class="cf-status" id="cfStatus" role="status" aria-live="polite"></div>
         <div class="cf-actions">
-          <button type="button" data-close-modal="contactModal">取消</button>
-          <button type="submit" class="primary" id="cfSubmit">匿名送出</button>
+          <button type="button" data-close-modal="contactModal" data-i18n="cfCancel">取消</button>
+          <button type="submit" class="primary" id="cfSubmit" data-i18n="cfSubmit">匿名送出</button>
         </div>
       </form>
     </div>
@@ -1537,6 +1625,223 @@
 
 <script>
 'use strict';
+
+/* ============================================================================
+   I18N (繁體中文 / English)
+   ============================================================================ */
+let simLang = (function () {
+  try {
+    const v = localStorage.getItem('sim8051.lang');
+    if (v === 'en' || v === 'zh-TW') return v;
+  } catch (e) { /* ignore */ }
+  return 'zh-TW';
+})();
+const tr = (zh, en) => (simLang === 'en' ? en : zh);
+
+const I18N_SINGLE = {
+  'zh-TW': {
+    docTitle: 'MPC82G516 / 8051 Board Simulator · 單板模擬器',
+    modeSwitchAria: '模擬模式切換',
+    modeSingle: '單板',
+    modeDual: '雙板',
+    modeDualTitle: '切換到雙板互連模擬器',
+    tipAssemble: '組譯程式碼 (Ctrl+Enter)',
+    tipRun: '執行 / 暫停',
+    tipStep: '單步執行 (F10)',
+    tipReset: '重置 MCU 與計時器',
+    tipClock: '震盪頻率 (12T 模式)',
+    tipSpeed: '模擬速度倍率',
+    tipTheme: '切換 LED 與七段顯示器發光色',
+    langAria: '切換語言',
+    tipGuide: '板子操作與使用說明',
+    btnGuideLabel: '使用說明',
+    tipSaveBadge: '程式碼會自動儲存在此裝置的瀏覽器',
+    tipDebugToggle: '顯示或隱藏暫存器、PC、記憶體等 Debug 面板',
+    btnClearCode: '清空',
+    tipClearCode: '清空目前程式碼',
+    codePh: '在此貼上 Keil A51 程式碼...',
+    tipKeyMode: '切換直連 16 鍵 (P2+P3) 或 P2 4x4 矩陣模式',
+    tipBounce: '開啟後按鍵按下/放開會產生約 10ms 機械彈跳雜訊',
+    tipRelease: '放開所有鎖定的按鍵',
+    keypadHintRight: '左鍵點擊=瞬時按下 · 右鍵或 Shift+點擊=鎖定按住 · 快捷鍵 1-8 / Q-I',
+    footerCopy: '© 2026 8051 / MPC82G516 Simulator · 個人製作教學練習工具（非官方）',
+    footerGuide: '使用說明',
+    footerPrivacy: '隱私與說明',
+    footerContact: '匿名聯絡作者',
+    welcomeTitle: '歡迎使用 8051 / MPC82G516 模擬器',
+    closeAria: '關閉',
+    welcomeIntro: '請選擇這次要使用的模擬環境（之後隨時都能從左上角「單板 / 雙板」切換）：',
+    mcSingleTitle: '單板模擬器',
+    mcSingleDesc: '單顆 MPC82G516 開發板，程式碼、七段顯示器、LED、16 鍵與 Debug 面板同頁操作，適合日常語法與周邊練習。',
+    mcSingleCta: '進入單板模擬 →',
+    mcDualTitle: '雙板互連模擬器',
+    mcDualDesc: '兩塊 8051 同步運行，支援視覺化接腳導引線互連，適合測試 Counter 計數、外部中斷與 UART 雙機通訊。',
+    mcDualCta: '進入雙板模擬 →',
+    welcomeRemember: '記住我的選擇（下次進站自動進入）',
+    guideTitle: '8051 單板模擬器使用說明',
+    gtabStart: '快速上手',
+    gtabHw: '硬體與按鍵',
+    gtabDebug: 'Debug 與快捷鍵',
+    gtabPrivacy: '關於與隱私',
+    gpaneStartHtml:
+      '<ol class="guide-steps">' +
+      '<li><b>撰寫或載入程式</b>：在左側編輯器貼上 Keil A51 組合語言，或按 <code>OPEN .ASM/.TXT</code> 開啟檔案。程式碼會自動儲存在目前裝置瀏覽器中。</li>' +
+      '<li><b>組譯程式碼</b>：按上方 <code>ASSEMBLE</code>（或 <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span>），下方主控台會顯示組譯結果與錯誤行號。</li>' +
+      '<li><b>執行與觀察硬體</b>：按 <code>RUN</code> 開始即時模擬，或按 <code>STEP</code>（<span class="kbd">F10</span>）逐行單步執行。</li>' +
+      '<li><b>切換雙板互連</b>：需要測試兩塊板子接線、Counter 或 UART 通訊時，點擊左上角 <b>雙板</b> 即可切換。</li>' +
+      '</ol>',
+    gpaneHwHtml:
+      '<div class="guide-card">' +
+      '<b>板載周邊（低態動作 0 = ON，BIT0 = 左）</b><br>' +
+      '• <b>4-DIGIT 7-SEG</b>：P0 控制七段段碼，P4 (0E8H) 控制掃描位數。<br>' +
+      '• <b>8x LED</b>：對應 P1.0（左）至 P1.7（右），右上角可切換紅光 / 單色。<br>' +
+      '• <b>16-KEY</b>：支援直連（P2 + P3）與 4×4 矩陣（P2）模式，並可開啟機械彈跳（~10ms）。' +
+      '</div>' +
+      '<div class="guide-card">' +
+      '<b>按鍵操作技巧</b><br>' +
+      '• <b>左鍵</b>：瞬時按下；<b>右鍵或 Shift+點擊</b>：鎖定按住（按 <code>RELEASE ALL</code> 一鍵放開）。<br>' +
+      '• 游標不在編輯器時，可用鍵盤 <span class="kbd">1</span>–<span class="kbd">8</span> 與 <span class="kbd">Q</span>–<span class="kbd">I</span> 觸發 16 個按鍵。' +
+      '</div>',
+    gpaneDebugHtml:
+      '<div class="guide-card">' +
+      '<b>可收合 Debug 面板</b><br>' +
+      '點擊編輯器右上角 <code>DEBUG: 顯示 / 隱藏</code>，即可在需要時展開或收合右下方的暫存器、PC、旗標、RAM 與反組譯檢視區（預設隱藏）。設定會自動記憶。' +
+      '</div>' +
+      '<div class="guide-card">' +
+      '<b>常用操作與快捷鍵</b><br>' +
+      '• <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span>：組譯程式碼。<br>' +
+      '• <span class="kbd">F10</span>：單步執行下一個指令。<br>' +
+      '• <span class="kbd">Esc</span>：關閉目前開啟的彈窗。<br>' +
+      '• <b>設定斷點</b>：點擊左側行號列即可切換紅點斷點。' +
+      '</div>',
+    gpanePrivacyHtml:
+      '<div class="guide-card">' +
+      '<b>非官方教學與練習工具</b><br>' +
+      '本網站為個人製作之 8051 / MPC82G516 網頁模擬器，僅供學習與實作練習使用；MPC82G516、Keil A51 等相關名稱與規格之權利歸原權利人所有。' +
+      '</div>' +
+      '<div class="guide-card">' +
+      '<b>資料儲存與匿名分析</b><br>' +
+      '• 你撰寫的程式碼與介面偏好僅儲存在本機瀏覽器的 <code>localStorage</code>，不會上傳至任何伺服器。<br>' +
+      '• 本站使用 Google Analytics 4 與 Microsoft Clarity 收集匿名操作統計以改善體驗；匿名聯絡表單已啟用隱私遮罩，不會錄下你的輸入內容。' +
+      '</div>',
+    guideToContact: '遇到問題？匿名聯絡作者',
+    guideGotIt: '我知道了',
+    contactTitle: '匿名聯絡作者 / 回饋意見',
+    cfNote: '無需登入、完全匿名；送出後會直接轉達給網站維護者。',
+    cfCatLabel: '回饋類型',
+    cfCatBug: '問題回報 (Bug)',
+    cfCatFeat: '功能建議',
+    cfCatQ: '使用疑問',
+    cfCatOther: '其他',
+    cfMsgLabel: '訊息內容 *',
+    cfMsgPh: '請描述遇到的狀況、建議或想法…',
+    cfReplyLabel: '聯絡方式（選填，留空即完全匿名）',
+    cfReplyPh: '若希望收到回覆可留信箱或稱呼，可不填',
+    cfCancel: '取消',
+    cfSubmit: '匿名送出'
+  },
+  en: {
+    docTitle: 'MPC82G516 / 8051 Board Simulator · Single Board',
+    modeSwitchAria: 'Simulation Mode Switcher',
+    modeSingle: 'Single',
+    modeDual: 'Dual',
+    modeDualTitle: 'Switch to Dual-Board Interconnect Simulator',
+    tipAssemble: 'Assemble source code (Ctrl+Enter)',
+    tipRun: 'Run / Pause',
+    tipStep: 'Single-step one instruction (F10)',
+    tipReset: 'Reset MCU and timers',
+    tipClock: 'Oscillator frequency (12T mode)',
+    tipSpeed: 'Simulation speed multiplier',
+    tipTheme: 'Toggle LED & 7-segment display color',
+    langAria: 'Switch Language',
+    tipGuide: 'Board operation & user guide',
+    btnGuideLabel: 'Guide',
+    tipSaveBadge: 'Code is automatically saved in this browser',
+    tipDebugToggle: 'Show or hide Registers, PC, RAM & Disassembly panel',
+    btnClearCode: 'CLEAR',
+    tipClearCode: 'Clear current source code',
+    codePh: 'Paste Keil A51 assembly code here...',
+    tipKeyMode: 'Toggle Direct 16-key (P2+P3) or 4x4 Matrix (P2)',
+    tipBounce: 'Simulate ~10ms mechanical switch bounce on press/release',
+    tipRelease: 'Release all latched keys',
+    keypadHintRight: 'Left-click=Momentary · Right/Shift=Latch · Keys 1-8 / Q-I',
+    footerCopy: '© 2026 8051 / MPC82G516 Simulator · Unofficial Educational & Practice Tool',
+    footerGuide: 'Guide',
+    footerPrivacy: 'Privacy & Info',
+    footerContact: 'Anonymous Feedback',
+    welcomeTitle: 'Welcome to 8051 / MPC82G516 Simulator',
+    closeAria: 'Close',
+    welcomeIntro: 'Choose your simulation workspace (you can switch between Single / Dual anytime at the top-left):',
+    mcSingleTitle: 'Single-Board Simulator',
+    mcSingleDesc: 'One MPC82G516 board with code editor, 7-segment display, LEDs, 16-key pad, and Debug panel side-by-side for everyday assembly practice.',
+    mcSingleCta: 'Enter Single Board →',
+    mcDualTitle: 'Dual-Board Interconnect',
+    mcDualDesc: 'Two 8051 boards running in lock-step with visual pin-to-pin wiring — ideal for external counters, interrupts, and UART communication.',
+    mcDualCta: 'Enter Dual Board →',
+    welcomeRemember: 'Remember my choice (auto-open next time)',
+    guideTitle: '8051 SINGLE-BOARD SIMULATOR GUIDE',
+    gtabStart: 'Quick Start',
+    gtabHw: 'Hardware & Keypad',
+    gtabDebug: 'Debug & Shortcuts',
+    gtabPrivacy: 'About & Privacy',
+    gpaneStartHtml:
+      '<ol class="guide-steps">' +
+      '<li><b>Write or Load Code</b>: Paste Keil A51 assembly into the left editor or click <code>OPEN .ASM/.TXT</code>. Your code is auto-saved locally in your browser.</li>' +
+      '<li><b>Assemble</b>: Press <code>ASSEMBLE</code> (or <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span>) and check the console below for byte count or syntax errors.</li>' +
+      '<li><b>Run & Observe</b>: Press <code>RUN</code> for real-time execution, or <code>STEP</code> (<span class="kbd">F10</span>) to step one instruction at a time.</li>' +
+      '<li><b>Dual-Board Mode</b>: Click <b>Dual</b> at the top-left anytime to test pin-to-pin wiring, counters, or UART between two 8051 boards.</li>' +
+      '</ol>',
+    gpaneHwHtml:
+      '<div class="guide-card">' +
+      '<b>On-Board Peripherals (Active-Low 0 = ON, BIT0 = Left)</b><br>' +
+      '• <b>4-DIGIT 7-SEG</b>: P0 drives segments; P4 (0E8H) selects digit scan.<br>' +
+      '• <b>8x LED</b>: Mapped to P1.0 (left) through P1.7 (right). Toggle Red / Mono LEDs at the top bar.<br>' +
+      '• <b>16-KEY</b>: Supports Direct (P2+P3) and 4×4 Matrix (P2) modes, plus optional ~10ms switch bounce.' +
+      '</div>' +
+      '<div class="guide-card">' +
+      '<b>Keypad Controls</b><br>' +
+      '• <b>Left-click</b>: Momentary press; <b>Right-click or Shift+click</b>: Latch key (click <code>RELEASE ALL</code> to unlatch).<br>' +
+      '• When focus is outside the editor, press keyboard keys <span class="kbd">1</span>–<span class="kbd">8</span> and <span class="kbd">Q</span>–<span class="kbd">I</span>.' +
+      '</div>',
+    gpaneDebugHtml:
+      '<div class="guide-card">' +
+      '<b>Collapsible Debug Panel</b><br>' +
+      'Click <code>DEBUG: ON / OFF</code> in the editor toolbar to show or hide Registers, PC, Flags, RAM, and Disassembly (hidden by default so all hardware keys stay easily reachable). Your preference is saved automatically.' +
+      '</div>' +
+      '<div class="guide-card">' +
+      '<b>Keyboard Shortcuts & Breakpoints</b><br>' +
+      '• <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span>: Assemble code.<br>' +
+      '• <span class="kbd">F10</span>: Step one instruction.<br>' +
+      '• <span class="kbd">Esc</span>: Close any open modal.<br>' +
+      '• <b>Breakpoints</b>: Click any line number in the editor gutter to toggle a breakpoint.' +
+      '</div>',
+    gpanePrivacyHtml:
+      '<div class="guide-card">' +
+      '<b>Unofficial Educational Tool</b><br>' +
+      'This web simulator is an independent personal project created for learning and practicing 8051 / MPC82G516 programming. All product names and trademarks belong to their respective owners.' +
+      '</div>' +
+      '<div class="guide-card">' +
+      '<b>Local Storage & Anonymous Analytics</b><br>' +
+      '• Your assembly source code and UI settings are stored strictly in your browser\'s local <code>localStorage</code> and never uploaded.<br>' +
+      '• Google Analytics 4 and Microsoft Clarity are used for anonymous UX analytics; all fields in the feedback form are privacy-masked.' +
+      '</div>',
+    guideToContact: 'Found an issue? Send anonymous feedback',
+    guideGotIt: 'Got it',
+    contactTitle: 'Anonymous Feedback / Contact',
+    cfNote: 'No login required and completely anonymous. Your message goes directly to the maintainer.',
+    cfCatLabel: 'Category',
+    cfCatBug: 'Bug Report',
+    cfCatFeat: 'Feature Request',
+    cfCatQ: 'Usage Question',
+    cfCatOther: 'Other',
+    cfMsgLabel: 'Message *',
+    cfMsgPh: 'Describe the issue, suggestion, or question…',
+    cfReplyLabel: 'Contact Info (Optional — leave blank to stay anonymous)',
+    cfReplyPh: 'Optional email or handle if you would like a reply',
+    cfCancel: 'Cancel',
+    cfSubmit: 'Send Anonymously'
+  }
+};
 
 /* ============================================================================
    DEFAULT SFR & BIT DEFINITIONS (8051 / 8052 / Megawin MPC82G516)
@@ -1661,7 +1966,7 @@ class Assembler8051 {
     // Split first token
     const m = rest.match(/^([A-Za-z_?@][A-Za-z0-9_?@]*)(?:\s+(.*))?$/);
     if (!m) {
-      throw new Error(`Line ${lineNo}: 無法解析語法 "${clean}"`);
+      throw new Error(tr(`Line ${lineNo}: 無法解析語法 "${clean}"`, `Line ${lineNo}: Syntax error "${clean}"`));
     }
 
     let first = m[1].toUpperCase();
@@ -1700,7 +2005,7 @@ class Assembler8051 {
         const q = ch;
         let j = i + 1, str = '';
         while (j < s.length && s[j] !== q) { str += s[j++]; }
-        if (j >= s.length) throw new Error(`未閉合的字元常數: ${expr}`);
+        if (j >= s.length) throw new Error(tr(`未閉合的字元常數: ${expr}`, `Unterminated character literal: ${expr}`));
         let val = 0;
         for (let k = 0; k < str.length; k++) val = (val << 8) | (str.charCodeAt(k) & 0xFF);
         tokens.push({ type: 'NUM', val });
@@ -1724,7 +2029,7 @@ class Assembler8051 {
       // Number or identifier
       let j = i;
       while (j < s.length && /[A-Za-z0-9_?@.]/.test(s[j])) j++;
-      if (j === i) throw new Error(`無效字元 "${ch}" 於運算式 "${expr}"`);
+      if (j === i) throw new Error(tr(`無效字元 "${ch}" 於運算式 "${expr}"`, `Invalid character "${ch}" in expression "${expr}"`));
       const word = s.slice(i, j);
       const up = word.toUpperCase();
       i = j;
@@ -1824,7 +2129,7 @@ class Assembler8051 {
     };
     const parsePrimary = () => {
       const t = next();
-      if (!t) throw new Error(`運算式不完整: "${expr}"`);
+      if (!t) throw new Error(tr(`運算式不完整: "${expr}"`, `Incomplete expression: "${expr}"`));
       if (t.type === 'NUM') return t.val;
       if (t.type === 'PC') return pc;
       if (t.type === 'SYM') {
@@ -1835,19 +2140,19 @@ class Assembler8051 {
           hasUndefined = true;
           return 0;
         }
-        throw new Error(`未定義的符號 "${t.val}"`);
+        throw new Error(tr(`未定義的符號 "${t.val}"`, `Undefined symbol "${t.val}"`));
       }
       if (t.type === 'OP' && t.val === '(') {
         const v = parseOr();
         const close = next();
-        if (!close || close.val !== ')') throw new Error(`缺少右括號: "${expr}"`);
+        if (!close || close.val !== ')') throw new Error(tr(`缺少右括號: "${expr}"`, `Missing closing parenthesis: "${expr}"`));
         return v;
       }
-      throw new Error(`無效的運算元 "${t.val}" 於 "${expr}"`);
+      throw new Error(tr(`無效的運算元 "${t.val}" 於 "${expr}"`, `Invalid operand "${t.val}" in "${expr}"`));
     };
 
     const val = parseOr();
-    if (pos < tokens.length) throw new Error(`多餘的語彙 "${tokens[pos].val}" 於 "${expr}"`);
+    if (pos < tokens.length) throw new Error(tr(`多餘的語彙 "${tokens[pos].val}" 於 "${expr}"`, `Unexpected token "${tokens[pos].val}" in "${expr}"`));
     return { val, hasUndefined };
   }
 
@@ -1865,14 +2170,14 @@ class Assembler8051 {
       else baseAddr = this.evalExpr(left, symbols, pc, allowUndefined).val;
       const bitIdx = this.evalExpr(right, symbols, pc, allowUndefined).val;
       if (allowUndefined) return 0;
-      if (bitIdx < 0 || bitIdx > 7) throw new Error(`位元索引超出 0–7: "${expr}"`);
+      if (bitIdx < 0 || bitIdx > 7) throw new Error(tr(`位元索引超出 0–7: "${expr}"`, `Bit index out of range 0–7: "${expr}"`));
       if (baseAddr >= 0x20 && baseAddr <= 0x2F) {
         return (baseAddr - 0x20) * 8 + bitIdx;
       }
       if (baseAddr >= 0x80 && baseAddr <= 0xFF && (baseAddr % 8 === 0)) {
         return baseAddr + bitIdx;
       }
-      throw new Error(`位址 ${baseAddr.toString(16).toUpperCase()}H 不支援位元定址: "${expr}"`);
+      throw new Error(tr(`位址 ${baseAddr.toString(16).toUpperCase()}H 不支援位元定址: "${expr}"`, `Address ${baseAddr.toString(16).toUpperCase()}H is not bit-addressable: "${expr}"`));
     }
     const res = this.evalExpr(s, symbols, pc, allowUndefined);
     return res.val & 0xFF;
@@ -1906,12 +2211,12 @@ class Assembler8051 {
       if (pass === 1) return 0;
       const diff = target - (pc + instLen);
       if (diff < -128 || diff > 127) {
-        throw new Error(`相對跳躍超出範圍 (${diff} bytes)，請改用 LJMP 或調整距離`);
+        throw new Error(tr(`相對跳躍超出範圍 (${diff} bytes)，請改用 LJMP 或調整距離`, `Relative jump out of range (${diff} bytes); use LJMP or shorten distance`));
       }
       return diff & 0xFF;
     };
     const needArgs = (n) => {
-      if (args.length !== n) throw new Error(`指令 ${op} 需要 ${n} 個運算元，目前提供 ${args.length} 個`);
+      if (args.length !== n) throw new Error(tr(`指令 ${op} 需要 ${n} 個運算元，目前提供 ${args.length} 個`, `Instruction ${op} expects ${n} operand(s), got ${args.length}`));
     };
 
     const ops = args.map(a => this.classifyOp(a));
@@ -1921,14 +2226,14 @@ class Assembler8051 {
       case 'RET': needArgs(0); return [0x22];
       case 'RETI': needArgs(0); return [0x32];
 
-      case 'RR': needArgs(1); if (ops[0].kind !== 'A') throw new Error('RR 僅支援 A'); return [0x03];
-      case 'RRC': needArgs(1); if (ops[0].kind !== 'A') throw new Error('RRC 僅支援 A'); return [0x13];
-      case 'RL': needArgs(1); if (ops[0].kind !== 'A') throw new Error('RL 僅支援 A'); return [0x23];
-      case 'RLC': needArgs(1); if (ops[0].kind !== 'A') throw new Error('RLC 僅支援 A'); return [0x33];
-      case 'SWAP': needArgs(1); if (ops[0].kind !== 'A') throw new Error('SWAP 僅支援 A'); return [0xC4];
-      case 'DA': needArgs(1); if (ops[0].kind !== 'A') throw new Error('DA 僅支援 A'); return [0xD4];
-      case 'MUL': needArgs(1); if (ops[0].kind !== 'AB') throw new Error('MUL 僅支援 AB'); return [0xA4];
-      case 'DIV': needArgs(1); if (ops[0].kind !== 'AB') throw new Error('DIV 僅支援 AB'); return [0x84];
+      case 'RR': needArgs(1); if (ops[0].kind !== 'A') throw new Error(tr('RR 僅支援 A', 'RR only supports A')); return [0x03];
+      case 'RRC': needArgs(1); if (ops[0].kind !== 'A') throw new Error(tr('RRC 僅支援 A', 'RRC only supports A')); return [0x13];
+      case 'RL': needArgs(1); if (ops[0].kind !== 'A') throw new Error(tr('RL 僅支援 A', 'RL only supports A')); return [0x23];
+      case 'RLC': needArgs(1); if (ops[0].kind !== 'A') throw new Error(tr('RLC 僅支援 A', 'RLC only supports A')); return [0x33];
+      case 'SWAP': needArgs(1); if (ops[0].kind !== 'A') throw new Error(tr('SWAP 僅支援 A', 'SWAP only supports A')); return [0xC4];
+      case 'DA': needArgs(1); if (ops[0].kind !== 'A') throw new Error(tr('DA 僅支援 A', 'DA only supports A')); return [0xD4];
+      case 'MUL': needArgs(1); if (ops[0].kind !== 'AB') throw new Error(tr('MUL 僅支援 AB', 'MUL only supports AB')); return [0xA4];
+      case 'DIV': needArgs(1); if (ops[0].kind !== 'AB') throw new Error(tr('DIV 僅支援 AB', 'DIV only supports AB')); return [0x84];
 
       case 'LJMP': {
         needArgs(1);
@@ -1948,7 +2253,7 @@ class Assembler8051 {
         const target = ev(ops[0].expr) & 0xFFFF;
         const nextPC = (pc + 2) & 0xFFFF;
         if ((target & 0xF800) !== (nextPC & 0xF800)) {
-          throw new Error(`${op} 目標位址 ${target.toString(16).toUpperCase()}H 超出同 2KB 頁面，請改用 ${op === 'AJMP' ? 'LJMP' : 'LCALL'}`);
+          throw new Error(tr(`${op} 目標位址 ${target.toString(16).toUpperCase()}H 超出同 2KB 頁面，請改用 ${op === 'AJMP' ? 'LJMP' : 'LCALL'}`, `${op} target ${target.toString(16).toUpperCase()}H outside 2KB page; use ${op === 'AJMP' ? 'LJMP' : 'LCALL'}`));
         }
         return [base | ((target >> 3) & 0xE0), target & 0xFF];
       }
@@ -1957,7 +2262,7 @@ class Assembler8051 {
       case 'JNC': needArgs(1); return [0x50, relByte(ev(ops[0].expr), 2)];
       case 'JZ': needArgs(1); return [0x60, relByte(ev(ops[0].expr), 2)];
       case 'JNZ': needArgs(1); return [0x70, relByte(ev(ops[0].expr), 2)];
-      case 'JMP': needArgs(1); if (ops[0].kind !== '@A+DPTR') throw new Error('JMP 僅支援 @A+DPTR'); return [0x73];
+      case 'JMP': needArgs(1); if (ops[0].kind !== '@A+DPTR') throw new Error(tr('JMP 僅支援 @A+DPTR', 'JMP only supports @A+DPTR')); return [0x73];
 
       case 'JB': needArgs(2); return [0x20, evBit(ops[0].expr), relByte(ev(ops[1].expr), 3)];
       case 'JNB': needArgs(2); return [0x30, evBit(ops[0].expr), relByte(ev(ops[1].expr), 3)];
@@ -1974,7 +2279,7 @@ class Assembler8051 {
         if (o.kind === 'Rn') return [0x08 + o.reg];
         if (o.kind === '@Ri') return [0x06 + o.reg];
         if (o.kind === 'EXPR') return [0x05, ev(o.expr) & 0xFF];
-        throw new Error(`INC 不支援的運算元: ${args[0]}`);
+        throw new Error(tr(`INC 不支援的運算元: ${args[0]}`, `Unsupported operand for INC: ${args[0]}`));
       }
       case 'DEC': {
         needArgs(1);
@@ -1983,7 +2288,7 @@ class Assembler8051 {
         if (o.kind === 'Rn') return [0x18 + o.reg];
         if (o.kind === '@Ri') return [0x16 + o.reg];
         if (o.kind === 'EXPR') return [0x15, ev(o.expr) & 0xFF];
-        throw new Error(`DEC 不支援的運算元: ${args[0]}`);
+        throw new Error(tr(`DEC 不支援的運算元: ${args[0]}`, `Unsupported operand for DEC: ${args[0]}`));
       }
 
       case 'CLR': {
@@ -2011,14 +2316,14 @@ class Assembler8051 {
       case 'ADDC':
       case 'SUBB': {
         needArgs(2);
-        if (ops[0].kind !== 'A') throw new Error(`${op} 第一運算元必須為 A`);
+        if (ops[0].kind !== 'A') throw new Error(tr(`${op} 第一運算元必須為 A`, `${op} first operand must be A`));
         const base = op === 'ADD' ? 0x20 : (op === 'ADDC' ? 0x30 : 0x90);
         const s = ops[1];
         if (s.kind === 'IMM') return [base + 0x04, ev(s.expr) & 0xFF];
         if (s.kind === 'EXPR') return [base + 0x05, ev(s.expr) & 0xFF];
         if (s.kind === '@Ri') return [base + 0x06 + s.reg];
         if (s.kind === 'Rn') return [base + 0x08 + s.reg];
-        throw new Error(`${op} 不支援的第二運算元: ${args[1]}`);
+        throw new Error(tr(`${op} 不支援的第二運算元: ${args[1]}`, `Unsupported second operand for ${op}: ${args[1]}`));
       }
 
       case 'ORL':
@@ -2042,7 +2347,7 @@ class Assembler8051 {
           if (s.kind === 'NBIT') return [op === 'ORL' ? 0xA0 : 0xB0, evBit(s.expr)];
           return [op === 'ORL' ? 0x72 : 0x82, evBit(s.expr)];
         }
-        throw new Error(`${op} 不支援的運算元組合: ${args[0]}, ${args[1]}`);
+        throw new Error(tr(`${op} 不支援的運算元組合: ${args[0]}, ${args[1]}`, `Unsupported operands for ${op}: ${args[0]}, ${args[1]}`));
       }
 
       case 'MOV': {
@@ -2082,15 +2387,15 @@ class Assembler8051 {
           if (s.kind === 'IMM') return [0x75, dir, ev(s.expr) & 0xFF];
           if (s.kind === 'EXPR') return [0x85, ev(s.expr) & 0xFF, dir]; // Note: opcode 85H is src, dst!
         }
-        throw new Error(`MOV 不支援的運算元組合: ${args[0]}, ${args[1]}`);
+        throw new Error(tr(`MOV 不支援的運算元組合: ${args[0]}, ${args[1]}`, `Unsupported operands for MOV: ${args[0]}, ${args[1]}`));
       }
 
       case 'MOVC': {
         needArgs(2);
-        if (ops[0].kind !== 'A') throw new Error('MOVC 第一運算元必須為 A');
+        if (ops[0].kind !== 'A') throw new Error(tr('MOVC 第一運算元必須為 A', 'MOVC first operand must be A'));
         if (ops[1].kind === '@A+DPTR') return [0x93];
         if (ops[1].kind === '@A+PC') return [0x83];
-        throw new Error(`MOVC 不支援: ${args[1]}`);
+        throw new Error(tr(`MOVC 不支援: ${args[1]}`, `Unsupported operand for MOVC: ${args[1]}`));
       }
 
       case 'MOVX': {
@@ -2100,22 +2405,22 @@ class Assembler8051 {
         if (d.kind === 'A' && s.kind === '@Ri') return [0xE2 + s.reg];
         if (d.kind === '@DPTR' && s.kind === 'A') return [0xF0];
         if (d.kind === '@Ri' && s.kind === 'A') return [0xF2 + d.reg];
-        throw new Error(`MOVX 不支援: ${args[0]}, ${args[1]}`);
+        throw new Error(tr(`MOVX 不支援: ${args[0]}, ${args[1]}`, `Unsupported operands for MOVX: ${args[0]}, ${args[1]}`));
       }
 
       case 'XCH': {
         needArgs(2);
-        if (ops[0].kind !== 'A') throw new Error('XCH 第一運算元必須為 A');
+        if (ops[0].kind !== 'A') throw new Error(tr('XCH 第一運算元必須為 A', 'XCH first operand must be A'));
         const s = ops[1];
         if (s.kind === 'EXPR') return [0xC5, ev(s.expr) & 0xFF];
         if (s.kind === '@Ri') return [0xC6 + s.reg];
         if (s.kind === 'Rn') return [0xC8 + s.reg];
-        throw new Error(`XCH 不支援: ${args[1]}`);
+        throw new Error(tr(`XCH 不支援: ${args[1]}`, `Unsupported operand for XCH: ${args[1]}`));
       }
 
       case 'XCHD': {
         needArgs(2);
-        if (ops[0].kind !== 'A' || ops[1].kind !== '@Ri') throw new Error('XCHD 僅支援 A, @R0 或 A, @R1');
+        if (ops[0].kind !== 'A' || ops[1].kind !== '@Ri') throw new Error(tr('XCHD 僅支援 A, @R0 或 A, @R1', 'XCHD only supports A, @R0 or A, @R1'));
         return [0xD6 + ops[1].reg];
       }
 
@@ -2124,7 +2429,7 @@ class Assembler8051 {
         const d = ops[0], target = ev(ops[1].expr);
         if (d.kind === 'Rn') return [0xD8 + d.reg, relByte(target, 2)];
         if (d.kind === 'EXPR') return [0xD5, ev(d.expr) & 0xFF, relByte(target, 3)];
-        throw new Error(`DJNZ 不支援: ${args[0]}`);
+        throw new Error(tr(`DJNZ 不支援: ${args[0]}`, `Unsupported operand for DJNZ: ${args[0]}`));
       }
 
       case 'CJNE': {
@@ -2135,11 +2440,11 @@ class Assembler8051 {
         if (a.kind === 'A' && b.kind === 'EXPR') return [0xB5, ev(b.expr) & 0xFF, rel];
         if (a.kind === '@Ri' && b.kind === 'IMM') return [0xB6 + a.reg, ev(b.expr) & 0xFF, rel];
         if (a.kind === 'Rn' && b.kind === 'IMM') return [0xB8 + a.reg, ev(b.expr) & 0xFF, rel];
-        throw new Error(`CJNE 不支援的運算元組合: ${args.join(', ')}`);
+        throw new Error(tr(`CJNE 不支援的運算元組合: ${args.join(', ')}`, `Unsupported operands for CJNE: ${args.join(', ')}`));
       }
 
       default:
-        throw new Error(`未知指令或語法: ${op}`);
+        throw new Error(tr(`未知指令或語法: ${op}`, `Unknown instruction or syntax: ${op}`));
     }
   }
 
@@ -3250,7 +3555,13 @@ class CPU8051 {
     return !!document.querySelector('.modal-backdrop.open');
   }
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
+  if (e.key === 'Escape') {
+      const ld = document.getElementById('langDropdown');
+      if (ld && ld.classList.contains('open')) {
+        ld.classList.remove('open');
+        document.getElementById('btnLang').setAttribute('aria-expanded', 'false');
+        return;
+      }
       const openModals = document.querySelectorAll('.modal-backdrop.open');
       if (openModals.length) {
         openModals.forEach(m => m.classList.remove('open'));
@@ -3326,26 +3637,43 @@ class CPU8051 {
     get(k, d) { try { const v = localStorage.getItem(LS_PREFIX + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(LS_PREFIX + k, JSON.stringify(v)); } catch (e) { /* ignore */ } }
   };
+  const SAVE_LABELS = {
+    ready: ['自動儲存就緒', 'Auto-save ready'],
+    restored: ['已載入上次程式', 'Restored last code'],
+    saving: ['儲存中…', 'Saving…'],
+    saved: ['已自動儲存', 'Auto-saved'],
+    cleared: ['已清空並儲存', 'Cleared & saved'],
+    loaded: ['已載入並儲存', 'Loaded & saved']
+  };
   const saveBadge = document.getElementById('saveBadge');
+  let saveStateKey = 'ready';
+  let consoleHintKind = 'empty'; // 'empty' | 'restored' | null
   let saveTimer = null;
   let badgeTimer = null;
-  function saveCodeNow(label = '已自動儲存') {
+  function renderSaveBadge() {
+    if (!saveBadge) return;
+    const pair = SAVE_LABELS[saveStateKey] || SAVE_LABELS.saved;
+    saveBadge.textContent = tr(pair[0], pair[1]);
+  }
+  function saveCodeNow(stateKey = 'saved') {
     clearTimeout(saveTimer);
     store.set('code', codeInput.value);
+    saveStateKey = stateKey;
+    renderSaveBadge();
     if (saveBadge) {
-      saveBadge.textContent = label;
       saveBadge.className = 'save-badge saved';
       clearTimeout(badgeTimer);
       badgeTimer = setTimeout(() => { saveBadge.className = 'save-badge'; }, 1600);
     }
   }
   function scheduleSave() {
+    saveStateKey = 'saving';
+    renderSaveBadge();
     if (saveBadge) {
-      saveBadge.textContent = '儲存中…';
       saveBadge.className = 'save-badge saving';
     }
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => saveCodeNow('已自動儲存'), 450);
+    saveTimer = setTimeout(() => saveCodeNow('saved'), 450);
   }
 
   codeInput.addEventListener('scroll', () => {
@@ -3556,7 +3884,7 @@ class CPU8051 {
           return `<tr><td><strong>${sym.name}</strong></td><td>${hex2(sym.addr)}H</td><td>${hex2(val)}H</td><td>${val}</td><td>${bin8(val)}B</td></tr>`;
         }).join('');
       } else {
-        watchTbody.innerHTML = '<tr><td colspan="5" style="color:var(--ink-faint)">尚無 00H–7FH 區段的 EQU 變數</td></tr>';
+        watchTbody.innerHTML = `<tr><td colspan="5" style="color:var(--ink-faint)">${tr('尚無 00H–7FH 區段的 EQU 變數', 'No EQU symbols in 00H–7FH')}</td></tr>`;
       }
 
       // RAM 00H-7FH grid
@@ -3607,6 +3935,7 @@ class CPU8051 {
   function doAssemble() {
     stopRun();
     errorLines.clear();
+    consoleHintKind = null;
     const res = asm.assemble(codeInput.value);
     if (!res.ok) {
       assembled = null;
@@ -3758,7 +4087,7 @@ class CPU8051 {
     const reader = new FileReader();
     reader.onload = (ev) => {
       codeInput.value = ev.target.result;
-      saveCodeNow('已載入並儲存');
+      saveCodeNow('loaded');
       breakpoints.clear();
       trackEvent('sim_load_file', { board: 'single' });
       doAssemble();
@@ -3769,13 +4098,14 @@ class CPU8051 {
 
   document.getElementById('btnClearCode').addEventListener('click', () => {
     if (!codeInput.value.trim()) return;
-    if (!window.confirm('確定要清空目前的程式碼嗎？')) return;
+    if (!window.confirm(tr('確定要清空目前的程式碼嗎？', 'Clear all current source code?'))) return;
     codeInput.value = '';
     breakpoints.clear();
     errorLines.clear();
     updateGutter();
-    saveCodeNow('已清空並儲存');
-    consoleBox.innerHTML = '<div class="ok">已清空程式碼。</div>';
+    saveCodeNow('cleared');
+    consoleHintKind = null;
+    consoleBox.innerHTML = `<div class="ok">${tr('已清空程式碼。', 'Cleared source code.')}</div>`;
   });
 
   /* --- Collapsible Debug Panel --- */
@@ -3786,7 +4116,7 @@ class CPU8051 {
     debugOpen = !!open;
     if (persist) store.set('debugPanelOpen', debugOpen);
     debugPanel.classList.toggle('is-hidden', !debugOpen);
-    btnDebugToggle.textContent = debugOpen ? 'DEBUG: 顯示' : 'DEBUG: 隱藏';
+    btnDebugToggle.textContent = debugOpen ? tr('DEBUG: 顯示', 'DEBUG: ON') : tr('DEBUG: 隱藏', 'DEBUG: OFF');
     btnDebugToggle.classList.toggle('active-toggle', debugOpen);
     if (persist) trackEvent('toggle_debug', { board: 'single', open: debugOpen });
   }
@@ -3890,14 +4220,14 @@ class CPU8051 {
     e.preventDefault();
     const msg = document.getElementById('cfMessage').value.trim();
     if (!msg) {
-      cfStatus.textContent = '請填寫訊息內容。';
+      cfStatus.textContent = tr('請填寫訊息內容。', 'Please enter a message.');
       cfStatus.className = 'cf-status err';
       return;
     }
     const category = document.getElementById('cfCategory').value;
     const replyTo = document.getElementById('cfReply').value.trim();
     cfSubmit.disabled = true;
-    cfSubmit.textContent = '送出中…';
+    cfSubmit.textContent = tr('送出中…', 'Sending…');
     cfStatus.textContent = '';
     cfStatus.className = 'cf-status';
     try {
@@ -3910,6 +4240,7 @@ class CPU8051 {
           from_name: '8051 Simulator Anonymous User',
           botcheck: '',
           page: 'index.html (單板模擬器)',
+          lang: simLang,
           version: 'v2.0',
           category,
           reply_contact: replyTo || '（匿名，未留聯絡方式）',
@@ -3918,22 +4249,99 @@ class CPU8051 {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        cfStatus.textContent = '已匿名送出，感謝你的回饋！';
+        cfStatus.textContent = tr('已匿名送出，感謝你的回饋！', 'Sent anonymously — thank you for your feedback!');
         cfStatus.className = 'cf-status ok';
         contactForm.reset();
         trackEvent('contact_submit', { board: 'single', category, ok: true });
         setTimeout(() => closeModal(contactModal), 1400);
       } else {
-        throw new Error(data.message || '送出失敗');
+        throw new Error(data.message || 'Submit failed');
       }
     } catch (err) {
-      cfStatus.textContent = '送出時發生錯誤，請稍後再試。';
+      cfStatus.textContent = tr('送出時發生錯誤，請稍後再試。', 'Failed to send. Please try again later.');
       cfStatus.className = 'cf-status err';
       trackEvent('contact_submit', { board: 'single', category, ok: false });
     } finally {
       cfSubmit.disabled = false;
-      cfSubmit.textContent = '匿名送出';
+      cfSubmit.textContent = tr('匿名送出', 'Send Anonymously');
     }
+  });
+
+  /* --- Language Switcher --- */
+  const btnLang = document.getElementById('btnLang');
+  const langDropdown = document.getElementById('langDropdown');
+  const langCurrentLabel = document.getElementById('langCurrentLabel');
+  function closeLangMenu() {
+    langDropdown.classList.remove('open');
+    btnLang.setAttribute('aria-expanded', 'false');
+  }
+  function renderConsoleHint() {
+    if (consoleHintKind === 'restored') {
+      consoleBox.innerHTML = `<div class="ok">${tr(
+        '已自動還原上次程式碼，按 ASSEMBLE (Ctrl+Enter) 或 RUN 即可執行。',
+        'Automatically restored your previous code. Press ASSEMBLE (Ctrl+Enter) or RUN.'
+      )}</div>`;
+    } else if (consoleHintKind === 'empty') {
+      consoleBox.innerHTML = `<div class="ok">${tr(
+        '請貼上或輸入程式碼，再按 ASSEMBLE (Ctrl+Enter) 或 RUN。',
+        'Paste or enter assembly code, then press ASSEMBLE (Ctrl+Enter) or RUN.'
+      )}</div>`;
+    }
+  }
+  function applyLanguage(lang, persist) {
+    simLang = lang === 'en' ? 'en' : 'zh-TW';
+    if (persist) {
+      try { localStorage.setItem('sim8051.lang', simLang); } catch (e) { /* ignore */ }
+      trackEvent('switch_lang', { board: 'single', lang: simLang });
+    }
+    const dict = I18N_SINGLE[simLang];
+    document.documentElement.lang = simLang === 'en' ? 'en' : 'zh-Hant';
+    document.title = dict.docTitle;
+    langCurrentLabel.textContent = simLang === 'en' ? 'English' : '繁體中文';
+    langDropdown.querySelectorAll('.lang-opt').forEach(opt => {
+      opt.classList.toggle('active', opt.dataset.lang === simLang);
+    });
+
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.dataset.i18n;
+      if (dict[k] !== undefined) el.textContent = dict[k];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(el => {
+      const k = el.dataset.i18nHtml;
+      if (dict[k] !== undefined) el.innerHTML = dict[k];
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => {
+      const k = el.dataset.i18nTitle;
+      if (dict[k] !== undefined) el.title = dict[k];
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+      const k = el.dataset.i18nPlaceholder;
+      if (dict[k] !== undefined) el.placeholder = dict[k];
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+      const k = el.dataset.i18nAria;
+      if (dict[k] !== undefined) el.setAttribute('aria-label', dict[k]);
+    });
+
+    applyDebugOpen(debugOpen, false);
+    renderSaveBadge();
+    renderConsoleHint();
+    renderInspector(true);
+  }
+
+  btnLang.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = langDropdown.classList.toggle('open');
+    btnLang.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  langDropdown.querySelectorAll('.lang-opt').forEach(opt => {
+    opt.addEventListener('click', () => {
+      closeLangMenu();
+      applyLanguage(opt.dataset.lang, true);
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#langWrap')) closeLangMenu();
   });
 
   /* --- Initial Boot --- */
@@ -3955,11 +4363,10 @@ class CPU8051 {
   buildRamTable();
   const savedCode = store.get('code', '');
   codeInput.value = savedCode;
-  if (saveBadge) saveBadge.textContent = savedCode.trim() ? '已載入上次程式' : '自動儲存就緒';
+  saveStateKey = savedCode.trim() ? 'restored' : 'ready';
+  consoleHintKind = savedCode.trim() ? 'restored' : 'empty';
+  applyLanguage(simLang, false);
   renderAll(true);
-  consoleBox.innerHTML = savedCode.trim()
-    ? '<div class="ok">已自動還原上次程式碼，按 ASSEMBLE (Ctrl+Enter) 或 RUN 即可執行。</div>'
-    : '<div class="ok">請貼上或輸入程式碼，再按 ASSEMBLE (Ctrl+Enter) 或 RUN。</div>';
 
   if (!isManualSwitch && !getPreferredMode()) {
     openModal(welcomeModal);
