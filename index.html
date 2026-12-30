@@ -739,6 +739,468 @@
   .disasm-row.current .da-addr,
   .disasm-row.current .da-bytes { color: #d4d4d8; }
   .disasm-row .da-bytes { color: #71717a; }
+
+  /* ===================== V2 UI ENHANCEMENTS ===================== */
+  .brand {
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  button.active-toggle {
+    background: var(--ink);
+    color: #ffffff;
+  }
+
+  .mode-switch {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
+    overflow: hidden;
+    background: var(--surface-alt);
+  }
+  .mode-switch a,
+  .mode-switch span {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    text-decoration: none;
+    color: var(--ink-muted);
+    line-height: 1.4;
+    transition: background 0.1s, color 0.1s;
+  }
+  .mode-switch a:hover {
+    background: #e4e4e7;
+    color: var(--ink);
+  }
+  .mode-switch .ms-active {
+    background: var(--ink);
+    color: #ffffff;
+    cursor: default;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .guide-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px 3px 5px;
+    background: var(--ink);
+    color: #ffffff;
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s, transform 0.08s;
+  }
+  .guide-trigger:hover {
+    background: #27272a;
+  }
+  .guide-trigger .ic-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    background: #ffffff;
+    color: var(--ink);
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .guide-trigger .q-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    font-size: 10px;
+    line-height: 1;
+    opacity: 0.9;
+  }
+
+  /* Collapsible Debug Panel & Full Hardware Visibility */
+  .hw-board-panel {
+    flex-shrink: 0;
+  }
+  .hw-board-panel .board-body {
+    padding: 9px 10px;
+    gap: 8px;
+  }
+  .hw-board-panel .hw-module {
+    padding: 7px 10px;
+  }
+  .hw-board-panel .hw-module-head {
+    margin-bottom: 6px;
+  }
+  .hw-board-panel .seg-rack {
+    padding: 2px 0 0 0;
+    gap: 14px;
+  }
+  .hw-board-panel .seg-box {
+    padding: 7px 10px 6px 10px;
+  }
+  .hw-board-panel .seg-svg {
+    width: 56px;
+    height: 88px;
+  }
+  .hw-board-panel .led-bar {
+    padding: 2px 0 0 0;
+  }
+  .hw-board-panel .led-lamp {
+    width: 21px;
+    height: 21px;
+  }
+  .hw-board-panel .key-cap {
+    padding: 5px 2px;
+  }
+  .hw-board-panel .keypad-hint {
+    margin-top: 6px;
+  }
+  .debug-panel.is-hidden {
+    display: none;
+  }
+  .editor-panel .panel-header {
+    flex-wrap: wrap;
+    row-gap: 5px;
+  }
+  .editor-panel .panel-header-actions {
+    flex-wrap: wrap;
+  }
+  .editor-panel .panel-header-actions button {
+    white-space: nowrap;
+  }
+
+  .save-badge {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    padding: 1px 6px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: var(--surface);
+    white-space: nowrap;
+  }
+  .save-badge.saving {
+    color: #b45309;
+    border-color: #f59e0b;
+    background: #fffbeb;
+  }
+  .save-badge.saved {
+    color: #15803d;
+    border-color: #86efac;
+    background: #f0fdf4;
+  }
+
+  /* Compact Footer */
+  .site-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 5px 14px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+  .site-footer .sf-left,
+  .site-footer .sf-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .site-footer .sf-btn {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font-family: var(--sans);
+    font-size: 11px;
+    color: var(--ink-muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+  .site-footer .sf-btn:hover {
+    background: transparent;
+    color: var(--ink);
+  }
+  .site-footer .sf-ver {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--ink-faint);
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 17, 19, 0.56);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 1000;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal-dialog {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 3px;
+    width: 100%;
+    max-width: 620px;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+  }
+  .modal-dialog.narrow {
+    max-width: 460px;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface-alt);
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .modal-close {
+    padding: 2px 8px;
+    font-size: 13px;
+    line-height: 1.2;
+    border-color: var(--border);
+  }
+  .modal-tabs {
+    display: flex;
+    background: var(--surface-alt);
+    border-bottom: 1px solid var(--border);
+    padding: 0 10px;
+    overflow-x: auto;
+  }
+  .modal-tab {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    padding: 8px 12px;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+  .modal-tab:hover {
+    background: transparent;
+    color: var(--ink);
+  }
+  .modal-tab.active {
+    color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--ink);
+  }
+  .modal-body {
+    padding: 14px 16px;
+    overflow-y: auto;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--ink);
+  }
+  .modal-pane {
+    display: none;
+  }
+  .modal-pane.active {
+    display: block;
+  }
+  .guide-steps {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .guide-card {
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    border-radius: 2px;
+  }
+  .guide-card b {
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .kbd {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 0 5px;
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 2px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .modal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 14px;
+    background: var(--surface-alt);
+    border-top: 1px solid var(--border);
+  }
+
+  /* Welcome Mode Selection Cards */
+  .welcome-intro {
+    margin: 0 0 12px 0;
+    color: var(--ink-muted);
+    font-size: 12.5px;
+  }
+  .mode-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 560px) {
+    .mode-cards { grid-template-columns: 1fr; }
+  }
+  .mode-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    text-align: left;
+    padding: 14px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s, transform 0.08s;
+  }
+  .mode-card:hover {
+    background: var(--surface);
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
+  .mode-card .mc-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    background: var(--ink);
+    color: #ffffff;
+    border-radius: 2px;
+  }
+  .mode-card .mc-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .mode-card .mc-desc {
+    font-family: var(--sans);
+    font-size: 12px;
+    color: var(--ink-muted);
+    line-height: 1.5;
+  }
+  .mode-card .mc-cta {
+    margin-top: auto;
+    padding-top: 4px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .welcome-remember {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ink-muted);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* Contact Form */
+  .cf-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cf-note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .cf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .cf-field label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .cf-field input,
+  .cf-field select,
+  .cf-field textarea {
+    width: 100%;
+    font-family: var(--sans);
+    font-size: 12.5px;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .cf-field input:focus,
+  .cf-field select:focus,
+  .cf-field textarea:focus {
+    outline: none;
+    border-color: var(--border-strong);
+  }
+  .cf-field textarea {
+    min-height: 96px;
+    resize: vertical;
+  }
+  .cf-status {
+    font-size: 12px;
+    min-height: 18px;
+  }
+  .cf-status.ok { color: #15803d; font-weight: 600; }
+  .cf-status.err { color: #b91c1c; font-weight: 600; }
+  .cf-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 2px;
+  }
 </style>
 </head>
 <body>
@@ -748,7 +1210,10 @@
     <div class="brand">
       <h1>MPC82G516 / 8051 SIMULATOR</h1>
       <span class="sub">P0:7-SEG · P4:SCAN(0E8H) · P1:LED · P2/P3:KEYS · ACTIVE-LOW · BIT0=LEFT</span>
-      <a href="dual.html" title="切換到雙板互連模擬器">雙板版本 →</a>
+      <nav class="mode-switch" aria-label="模擬模式切換">
+        <span class="ms-active" aria-current="page">單板</span>
+        <a href="dual.html?switch=1" id="linkDualMode" title="切換到雙板互連模擬器">雙板</a>
+      </nav>
     </div>
     <div class="controls">
       <div class="ctrl-group">
@@ -778,11 +1243,24 @@
         <button id="btnTheme" title="切換 LED 與七段顯示器發光色">LED: RED</button>
       </div>
     </div>
-    <div class="status-strip">
-      <span><i id="stateDot" class="state-dot"></i><strong id="stState">READY</strong></span>
-      <span>PC: <strong id="stPC">0000H</strong></span>
-      <span>CYCLES: <strong id="stCycles">0</strong></span>
-      <span>TIME: <strong id="stTime">0.00 ms</strong></span>
+    <div class="topbar-right">
+      <div class="status-strip">
+        <span><i id="stateDot" class="state-dot"></i><strong id="stState">READY</strong></span>
+        <span>PC: <strong id="stPC">0000H</strong></span>
+        <span>CYCLES: <strong id="stCycles">0</strong></span>
+        <span>TIME: <strong id="stTime">0.00 ms</strong></span>
+      </div>
+      <button type="button" id="btnGuide" class="guide-trigger" title="板子操作與使用說明">
+        <span class="ic-badge" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="6" width="12" height="12" rx="1.5"/>
+            <path d="M9 1v5M15 1v5M9 18v5M15 18v5M1 9h5M1 15h5M18 9h5M18 15h5"/>
+            <circle cx="9.5" cy="9.5" r="1" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <span>使用說明</span>
+        <span class="q-pill">?</span>
+      </button>
     </div>
   </header>
 
@@ -793,7 +1271,10 @@
       <div class="panel-header">
         <span>KEIL A51 SOURCE</span>
         <div class="panel-header-actions">
+          <span class="save-badge" id="saveBadge" title="程式碼會自動儲存在此裝置的瀏覽器">自動儲存就緒</span>
+          <button id="btnDebugToggle" title="顯示或隱藏暫存器、PC、記憶體等 Debug 面板">DEBUG: 顯示</button>
           <button id="btnLoadFile">OPEN .ASM/.TXT</button>
+          <button id="btnClearCode" title="清空目前程式碼">清空</button>
           <input type="file" id="fileInput" accept=".asm,.a51,.txt,.inc" style="display:none">
         </div>
       </div>
@@ -810,7 +1291,7 @@
     <!-- RIGHT: HARDWARE BOARD + INSPECTOR -->
     <section class="right-col">
       <!-- HARDWARE BOARD -->
-      <div class="panel">
+      <div class="panel hw-board-panel">
         <div class="panel-header">
           <span>MPC82G516 HARDWARE BOARD</span>
           <span class="hw-port-readout" style="color:var(--ink-muted)">0 = ON / ACTIVE &nbsp;|&nbsp; BIT0 = LEFT</span>
@@ -854,7 +1335,7 @@
       </div>
 
       <!-- DEBUGGER / INSPECTOR -->
-      <div class="panel debug-panel">
+      <div class="panel debug-panel" id="debugPanel">
         <div class="tab-bar">
           <button class="tab-btn active" data-tab="tabRegs">REGISTERS &amp; TIMERS</button>
           <button class="tab-btn" data-tab="tabRam">RAM &amp; WATCH</button>
@@ -889,6 +1370,169 @@
       </div>
     </section>
   </main>
+
+  <!-- COMPACT FOOTER -->
+  <footer class="site-footer">
+    <div class="sf-left">
+      <span>© 2026 8051 / MPC82G516 Simulator · 個人製作教學練習工具（非官方）</span>
+    </div>
+    <div class="sf-right">
+      <button type="button" class="sf-btn" id="btnFooterGuide">使用說明</button>
+      <button type="button" class="sf-btn" id="btnFooterPrivacy">隱私與說明</button>
+      <button type="button" class="sf-btn" id="btnFooterContact">匿名聯絡作者</button>
+      <span class="sf-ver">v2.0</span>
+    </div>
+  </footer>
+</div>
+
+<!-- FIRST-VISIT MODE SELECTION MODAL -->
+<div class="modal-backdrop" id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle">
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <h2 class="modal-title" id="welcomeModalTitle">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" rx="1.5"/>
+          <path d="M9 1v5M15 1v5M9 18v5M15 18v5M1 9h5M1 15h5M18 9h5M18 15h5"/>
+        </svg>
+        歡迎使用 8051 / MPC82G516 模擬器
+      </h2>
+      <button type="button" class="modal-close" data-close-modal="welcomeModal" aria-label="關閉">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="welcome-intro">請選擇這次要使用的模擬環境（之後隨時都能從左上角「單板 / 雙板」切換）：</p>
+      <div class="mode-cards">
+        <button type="button" class="mode-card" id="btnChooseSingle">
+          <span class="mc-tag">SINGLE BOARD</span>
+          <span class="mc-title">單板模擬器</span>
+          <span class="mc-desc">單顆 MPC82G516 開發板，程式碼、七段顯示器、LED、16 鍵與 Debug 面板同頁操作，適合日常語法與周邊練習。</span>
+          <span class="mc-cta">進入單板模擬 →</span>
+        </button>
+        <button type="button" class="mode-card" id="btnChooseDual">
+          <span class="mc-tag">DUAL BOARD</span>
+          <span class="mc-title">雙板互連模擬器</span>
+          <span class="mc-desc">兩塊 8051 同步運行，支援視覺化接腳導引線互連，適合測試 Counter 計數、外部中斷與 UART 雙機通訊。</span>
+          <span class="mc-cta">進入雙板模擬 →</span>
+        </button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <label class="welcome-remember">
+        <input type="checkbox" id="chkRememberMode" checked>
+        <span>記住我的選擇（下次進站自動進入）</span>
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- GUIDE MODAL -->
+<div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <h2 class="modal-title" id="guideModalTitle">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" rx="1.5"/>
+          <path d="M9 1v5M15 1v5M9 18v5M15 18v5M1 9h5M1 15h5M18 9h5M18 15h5"/>
+        </svg>
+        8051 單板模擬器使用說明
+      </h2>
+      <button type="button" class="modal-close" data-close-modal="guideModal" aria-label="關閉">✕</button>
+    </div>
+    <div class="modal-tabs" role="tablist">
+      <button type="button" class="modal-tab active" data-gtab="start">快速上手</button>
+      <button type="button" class="modal-tab" data-gtab="hw">硬體與按鍵</button>
+      <button type="button" class="modal-tab" data-gtab="debug">Debug 與快捷鍵</button>
+      <button type="button" class="modal-tab" data-gtab="privacy">關於與隱私</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-pane active" data-gpane="start">
+        <ol class="guide-steps">
+          <li><b>撰寫或載入程式</b>：在左側編輯器貼上 Keil A51 組合語言，或按 <code>OPEN .ASM/.TXT</code> 開啟檔案。程式碼會自動儲存在目前裝置瀏覽器中。</li>
+          <li><b>組譯程式碼</b>：按上方 <code>ASSEMBLE</code>（或 <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span>），下方主控台會顯示組譯結果與錯誤行號。</li>
+          <li><b>執行與觀察硬體</b>：按 <code>RUN</code> 開始即時模擬，或按 <code>STEP</code>（<span class="kbd">F10</span>）逐行單步執行。</li>
+          <li><b>切換雙板互連</b>：需要測試兩塊板子接線、Counter 或 UART 通訊時，點擊左上角 <b>雙板</b> 即可切換。</li>
+        </ol>
+      </div>
+      <div class="modal-pane" data-gpane="hw">
+        <div class="guide-card">
+          <b>板載周邊（低態動作 0 = ON，BIT0 = 左）</b><br>
+          • <b>4-DIGIT 7-SEG</b>：P0 控制七段段碼，P4 (0E8H) 控制掃描位數。<br>
+          • <b>8x LED</b>：對應 P1.0（左）至 P1.7（右），右上角可切換紅光 / 單色。<br>
+          • <b>16-KEY</b>：支援直連（P2 + P3）與 4×4 矩陣（P2）模式，並可開啟機械彈跳（~10ms）。
+        </div>
+        <div class="guide-card">
+          <b>按鍵操作技巧</b><br>
+          • <b>左鍵</b>：瞬時按下；<b>右鍵或 Shift+點擊</b>：鎖定按住（按 <code>RELEASE ALL</code> 一鍵放開）。<br>
+          • 游標不在編輯器時，可用鍵盤 <span class="kbd">1</span>–<span class="kbd">8</span> 與 <span class="kbd">Q</span>–<span class="kbd">I</span> 觸發 16 個按鍵。
+        </div>
+      </div>
+      <div class="modal-pane" data-gpane="debug">
+        <div class="guide-card">
+          <b>可收合 Debug 面板</b><br>
+          點擊編輯器右上角 <code>DEBUG: 顯示 / 隱藏</code>，即可在不需要時隱藏右下方的暫存器、PC、旗標、RAM 與反組譯檢視區，讓版面更清爽。設定會自動記憶。
+        </div>
+        <div class="guide-card">
+          <b>常用操作與快捷鍵</b><br>
+          • <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span>：組譯程式碼。<br>
+          • <span class="kbd">F10</span>：單步執行下一個指令。<br>
+          • <span class="kbd">Esc</span>：關閉目前開啟的彈窗。<br>
+          • <b>設定斷點</b>：點擊左側行號列即可切換紅點斷點。
+        </div>
+      </div>
+      <div class="modal-pane" data-gpane="privacy">
+        <div class="guide-card">
+          <b>非官方教學與練習工具</b><br>
+          本網站為個人製作之 8051 / MPC82G516 網頁模擬器，僅供學習與實作練習使用；MPC82G516、Keil A51 等相關名稱與規格之權利歸原權利人所有。
+        </div>
+        <div class="guide-card">
+          <b>資料儲存與匿名分析</b><br>
+          • 你撰寫的程式碼與介面偏好僅儲存在本機瀏覽器的 <code>localStorage</code>，不會上傳至任何伺服器。<br>
+          • 本站使用 Google Analytics 4 與 Microsoft Clarity 收集匿名操作統計以改善體驗；匿名聯絡表單已啟用隱私遮罩，不會錄下你的輸入內容。
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="btnGuideToContact">遇到問題？匿名聯絡作者</button>
+      <button type="button" class="primary" data-close-modal="guideModal">我知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- ANONYMOUS CONTACT MODAL -->
+<div class="modal-backdrop" id="contactModal" role="dialog" aria-modal="true" aria-labelledby="contactModalTitle">
+  <div class="modal-dialog narrow">
+    <div class="modal-head">
+      <h2 class="modal-title" id="contactModalTitle">匿名聯絡作者 / 回饋意見</h2>
+      <button type="button" class="modal-close" data-close-modal="contactModal" aria-label="關閉">✕</button>
+    </div>
+    <div class="modal-body">
+      <form class="cf-form" id="contactForm">
+        <p class="cf-note">無需登入、完全匿名；送出後會直接轉達給網站維護者。</p>
+        <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" style="display:none">
+        <div class="cf-field">
+          <label for="cfCategory">回饋類型</label>
+          <select id="cfCategory" name="category" data-clarity-mask="true">
+            <option value="問題回報 (Bug)">問題回報 (Bug)</option>
+            <option value="功能建議">功能建議</option>
+            <option value="使用疑問">使用疑問</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+        <div class="cf-field">
+          <label for="cfMessage">訊息內容 *</label>
+          <textarea id="cfMessage" name="message" required maxlength="2000" placeholder="請描述遇到的狀況、建議或想法…" data-clarity-mask="true"></textarea>
+        </div>
+        <div class="cf-field">
+          <label for="cfReply">聯絡方式（選填，留空即完全匿名）</label>
+          <input type="text" id="cfReply" name="reply_to" maxlength="120" placeholder="若希望收到回覆可留信箱或稱呼，可不填" data-clarity-mask="true">
+        </div>
+        <div class="cf-status" id="cfStatus" role="status" aria-live="polite"></div>
+        <div class="cf-actions">
+          <button type="button" data-close-modal="contactModal">取消</button>
+          <button type="submit" class="primary" id="cfSubmit">匿名送出</button>
+        </div>
+      </form>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -2602,7 +3246,18 @@ class CPU8051 {
     '1':0,'2':1,'3':2,'4':3,'5':4,'6':5,'7':6,'8':7,
     'q':8,'w':9,'e':10,'r':11,'t':12,'y':13,'u':14,'i':15
   };
+  function isAnyModalOpen() {
+    return !!document.querySelector('.modal-backdrop.open');
+  }
   window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const openModals = document.querySelectorAll('.modal-backdrop.open');
+      if (openModals.length) {
+        openModals.forEach(m => m.classList.remove('open'));
+        return;
+      }
+    }
+    if (isAnyModalOpen()) return;
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
       doAssemble();
@@ -2613,7 +3268,8 @@ class CPU8051 {
       doStep();
       return;
     }
-    if (document.activeElement === codeInput || document.activeElement.tagName === 'SELECT') return;
+    const ae = document.activeElement;
+    if (ae === codeInput || (ae && (ae.tagName === 'SELECT' || ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA'))) return;
     const k = e.key.toLowerCase();
     if (Object.prototype.hasOwnProperty.call(keyMap, k) && !e.repeat) {
       const idx = keyMap[k];
@@ -2625,7 +3281,9 @@ class CPU8051 {
     }
   });
   window.addEventListener('keyup', (e) => {
-    if (document.activeElement === codeInput) return;
+    if (isAnyModalOpen()) return;
+    const ae = document.activeElement;
+    if (ae === codeInput || (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA'))) return;
     const k = e.key.toLowerCase();
     if (Object.prototype.hasOwnProperty.call(keyMap, k)) {
       const idx = keyMap[k];
@@ -2663,6 +3321,33 @@ class CPU8051 {
     }
   }
 
+  const LS_PREFIX = 'single8051.';
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(LS_PREFIX + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(LS_PREFIX + k, JSON.stringify(v)); } catch (e) { /* ignore */ } }
+  };
+  const saveBadge = document.getElementById('saveBadge');
+  let saveTimer = null;
+  let badgeTimer = null;
+  function saveCodeNow(label = '已自動儲存') {
+    clearTimeout(saveTimer);
+    store.set('code', codeInput.value);
+    if (saveBadge) {
+      saveBadge.textContent = label;
+      saveBadge.className = 'save-badge saved';
+      clearTimeout(badgeTimer);
+      badgeTimer = setTimeout(() => { saveBadge.className = 'save-badge'; }, 1600);
+    }
+  }
+  function scheduleSave() {
+    if (saveBadge) {
+      saveBadge.textContent = '儲存中…';
+      saveBadge.className = 'save-badge saving';
+    }
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => saveCodeNow('已自動儲存'), 450);
+  }
+
   codeInput.addEventListener('scroll', () => {
     gutter.scrollTop = codeInput.scrollTop;
     const curLine = (!running && assembled) ? assembled.pcToLine[cpu.pc] : -1;
@@ -2672,6 +3357,7 @@ class CPU8051 {
   codeInput.addEventListener('input', () => {
     errorLines.clear();
     updateGutter();
+    scheduleSave();
   });
 
   codeInput.addEventListener('keydown', (e) => {
@@ -2680,6 +3366,7 @@ class CPU8051 {
       const s = codeInput.selectionStart, end = codeInput.selectionEnd;
       codeInput.value = codeInput.value.slice(0, s) + '    ' + codeInput.value.slice(end);
       codeInput.selectionStart = codeInput.selectionEnd = s + 4;
+      scheduleSave();
     }
   });
 
@@ -3071,6 +3758,7 @@ class CPU8051 {
     const reader = new FileReader();
     reader.onload = (ev) => {
       codeInput.value = ev.target.result;
+      saveCodeNow('已載入並儲存');
       breakpoints.clear();
       trackEvent('sim_load_file', { board: 'single' });
       doAssemble();
@@ -3078,6 +3766,32 @@ class CPU8051 {
     reader.readAsText(file);
     fileInput.value = '';
   });
+
+  document.getElementById('btnClearCode').addEventListener('click', () => {
+    if (!codeInput.value.trim()) return;
+    if (!window.confirm('確定要清空目前的程式碼嗎？')) return;
+    codeInput.value = '';
+    breakpoints.clear();
+    errorLines.clear();
+    updateGutter();
+    saveCodeNow('已清空並儲存');
+    consoleBox.innerHTML = '<div class="ok">已清空程式碼。</div>';
+  });
+
+  /* --- Collapsible Debug Panel --- */
+  const debugPanel = document.getElementById('debugPanel');
+  const btnDebugToggle = document.getElementById('btnDebugToggle');
+  let debugOpen = store.get('debugPanelOpen', false);
+  function applyDebugOpen(open, persist) {
+    debugOpen = !!open;
+    if (persist) store.set('debugPanelOpen', debugOpen);
+    debugPanel.classList.toggle('is-hidden', !debugOpen);
+    btnDebugToggle.textContent = debugOpen ? 'DEBUG: 顯示' : 'DEBUG: 隱藏';
+    btnDebugToggle.classList.toggle('active-toggle', debugOpen);
+    if (persist) trackEvent('toggle_debug', { board: 'single', open: debugOpen });
+  }
+  applyDebugOpen(debugOpen, false);
+  btnDebugToggle.addEventListener('click', () => applyDebugOpen(!debugOpen, true));
 
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -3089,15 +3803,169 @@ class CPU8051 {
     });
   });
 
+  /* --- Modals (Welcome Mode, Guide, Anonymous Contact via Web3Forms) --- */
+  const WEB3FORMS_KEY = '9bc0596f-4f0a-4dce-8c42-d479d53dd3ea';
+  const welcomeModal = document.getElementById('welcomeModal');
+  const guideModal = document.getElementById('guideModal');
+  const contactModal = document.getElementById('contactModal');
+
+  function openModal(el) { if (el) el.classList.add('open'); }
+  function closeModal(el) { if (el) el.classList.remove('open'); }
+  function switchGuideTab(tabName) {
+    guideModal.querySelectorAll('[data-gtab]').forEach(t => t.classList.toggle('active', t.dataset.gtab === tabName));
+    guideModal.querySelectorAll('[data-gpane]').forEach(p => p.classList.toggle('active', p.dataset.gpane === tabName));
+  }
+  function openGuide(tabName = 'start') {
+    switchGuideTab(tabName);
+    openModal(guideModal);
+    trackEvent('open_guide', { board: 'single', tab: tabName });
+  }
+  function openContact() {
+    const st = document.getElementById('cfStatus');
+    st.textContent = '';
+    st.className = 'cf-status';
+    openModal(contactModal);
+    trackEvent('open_contact', { board: 'single' });
+    setTimeout(() => document.getElementById('cfMessage').focus(), 40);
+  }
+
+  document.getElementById('btnGuide').addEventListener('click', () => openGuide('start'));
+  document.getElementById('btnFooterGuide').addEventListener('click', () => openGuide('start'));
+  document.getElementById('btnFooterPrivacy').addEventListener('click', () => openGuide('privacy'));
+  document.getElementById('btnFooterContact').addEventListener('click', openContact);
+  document.getElementById('btnGuideToContact').addEventListener('click', () => {
+    closeModal(guideModal);
+    openContact();
+  });
+  guideModal.querySelectorAll('[data-gtab]').forEach(btn => {
+    btn.addEventListener('click', () => switchGuideTab(btn.dataset.gtab));
+  });
+  document.querySelectorAll('[data-close-modal]').forEach(btn => {
+    btn.addEventListener('click', () => closeModal(document.getElementById(btn.dataset.closeModal)));
+  });
+  for (const m of [welcomeModal, guideModal, contactModal]) {
+    m.addEventListener('click', (e) => {
+      if (e.target === m) closeModal(m);
+    });
+  }
+
+  const linkDualMode = document.getElementById('linkDualMode');
+  if (linkDualMode) {
+    linkDualMode.addEventListener('click', () => {
+      try {
+        if (localStorage.getItem('sim8051.preferredMode')) {
+          localStorage.setItem('sim8051.preferredMode', 'dual');
+        }
+      } catch (e) { /* ignore */ }
+      trackEvent('switch_mode', { from: 'single', to: 'dual' });
+    });
+  }
+
+  // First-visit mode selection (only on index.html when no preference is stored)
+  function getPreferredMode() {
+    try { return localStorage.getItem('sim8051.preferredMode'); } catch (e) { return null; }
+  }
+  function setPreferredMode(mode) {
+    try { localStorage.setItem('sim8051.preferredMode', mode); } catch (e) { /* ignore */ }
+  }
+
+  document.getElementById('btnChooseSingle').addEventListener('click', () => {
+    const remember = document.getElementById('chkRememberMode').checked;
+    if (remember) setPreferredMode('single');
+    trackEvent('select_mode', { mode: 'single', remember, entry: 'single' });
+    closeModal(welcomeModal);
+    codeInput.focus();
+  });
+  document.getElementById('btnChooseDual').addEventListener('click', () => {
+    const remember = document.getElementById('chkRememberMode').checked;
+    if (remember) setPreferredMode('dual');
+    trackEvent('select_mode', { mode: 'dual', remember, entry: 'single' });
+    window.location.replace('dual.html?switch=1');
+  });
+
+  const contactForm = document.getElementById('contactForm');
+  const cfStatus = document.getElementById('cfStatus');
+  const cfSubmit = document.getElementById('cfSubmit');
+  contactForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('cfMessage').value.trim();
+    if (!msg) {
+      cfStatus.textContent = '請填寫訊息內容。';
+      cfStatus.className = 'cf-status err';
+      return;
+    }
+    const category = document.getElementById('cfCategory').value;
+    const replyTo = document.getElementById('cfReply').value.trim();
+    cfSubmit.disabled = true;
+    cfSubmit.textContent = '送出中…';
+    cfStatus.textContent = '';
+    cfStatus.className = 'cf-status';
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_KEY,
+          subject: `[8051 Single Simulator] ${category}`,
+          from_name: '8051 Simulator Anonymous User',
+          botcheck: '',
+          page: 'index.html (單板模擬器)',
+          version: 'v2.0',
+          category,
+          reply_contact: replyTo || '（匿名，未留聯絡方式）',
+          message: msg
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        cfStatus.textContent = '已匿名送出，感謝你的回饋！';
+        cfStatus.className = 'cf-status ok';
+        contactForm.reset();
+        trackEvent('contact_submit', { board: 'single', category, ok: true });
+        setTimeout(() => closeModal(contactModal), 1400);
+      } else {
+        throw new Error(data.message || '送出失敗');
+      }
+    } catch (err) {
+      cfStatus.textContent = '送出時發生錯誤，請稍後再試。';
+      cfStatus.className = 'cf-status err';
+      trackEvent('contact_submit', { board: 'single', category, ok: false });
+    } finally {
+      cfSubmit.disabled = false;
+      cfSubmit.textContent = '匿名送出';
+    }
+  });
+
   /* --- Initial Boot --- */
+  const urlParams = new URLSearchParams(window.location.search);
+  const isManualSwitch = urlParams.get('switch') === '1';
+  if (isManualSwitch) {
+    try { window.history.replaceState(null, '', window.location.pathname); } catch (e) { /* ignore */ }
+  } else {
+    const pref = getPreferredMode();
+    if (pref === 'dual') {
+      window.location.replace('dual.html');
+      return;
+    }
+  }
+
   buildSevenSegments();
   buildLeds();
   buildKeypad();
   buildRamTable();
-  codeInput.value = '';
+  const savedCode = store.get('code', '');
+  codeInput.value = savedCode;
+  if (saveBadge) saveBadge.textContent = savedCode.trim() ? '已載入上次程式' : '自動儲存就緒';
   renderAll(true);
-  consoleBox.innerHTML = '<div class="ok">請貼上或輸入程式碼，再按 ASSEMBLE (Ctrl+Enter) 或 RUN。</div>';
-  codeInput.focus();
+  consoleBox.innerHTML = savedCode.trim()
+    ? '<div class="ok">已自動還原上次程式碼，按 ASSEMBLE (Ctrl+Enter) 或 RUN 即可執行。</div>'
+    : '<div class="ok">請貼上或輸入程式碼，再按 ASSEMBLE (Ctrl+Enter) 或 RUN。</div>';
+
+  if (!isManualSwitch && !getPreferredMode()) {
+    openModal(welcomeModal);
+  } else {
+    codeInput.focus();
+  }
 })();
 </script>
 </body>

@@ -905,6 +905,475 @@
   }
   .view .right-col .debug-panel { flex: 1; }
 
+  /* ===================== V2 UI ENHANCEMENTS ===================== */
+  .brand {
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .mode-switch {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
+    overflow: hidden;
+    background: var(--surface-alt);
+  }
+  .mode-switch a,
+  .mode-switch span {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    text-decoration: none;
+    color: var(--ink-muted);
+    line-height: 1.4;
+    transition: background 0.1s, color 0.1s;
+  }
+  .mode-switch a:hover {
+    background: #e4e4e7;
+    color: var(--ink);
+  }
+  .mode-switch .ms-active {
+    background: var(--ink);
+    color: #ffffff;
+    cursor: default;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .guide-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px 3px 5px;
+    background: var(--ink);
+    color: #ffffff;
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s, transform 0.08s;
+  }
+  .guide-trigger:hover {
+    background: #27272a;
+  }
+  .guide-trigger .ic-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    background: #ffffff;
+    color: var(--ink);
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .guide-trigger .q-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    font-size: 10px;
+    line-height: 1;
+    opacity: 0.9;
+  }
+
+  /* Collapsible Debug Panel */
+  .workspace.debug-collapsed {
+    grid-template-columns: 1fr;
+  }
+  .workspace.debug-collapsed .right-col {
+    display: none;
+  }
+
+  .save-badge {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    padding: 1px 6px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: var(--surface);
+    white-space: nowrap;
+  }
+  .save-badge.saving {
+    color: #b45309;
+    border-color: #f59e0b;
+    background: #fffbeb;
+  }
+  .save-badge.saved {
+    color: #15803d;
+    border-color: #86efac;
+    background: #f0fdf4;
+  }
+
+  /* Visual SVG Wiring Preview Layer (shown only while wiring) */
+  .hw-stage {
+    position: relative;
+  }
+  .wire-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 20;
+    overflow: visible;
+  }
+  .wire-svg .wire-dot {
+    stroke: #111113;
+    stroke-width: 1.5;
+    pointer-events: none;
+  }
+  .wire-svg .wire-preview-casing {
+    fill: none;
+    stroke: rgba(17, 17, 19, 0.65);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 7 5;
+  }
+  .wire-svg .wire-preview-core {
+    fill: none;
+    stroke: #f59e0b;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 7 5;
+    animation: wireDash 0.45s linear infinite;
+  }
+  @keyframes wireDash {
+    to { stroke-dashoffset: -24; }
+  }
+  .hw-stage.wiring-pending .pin:not(.pending) {
+    border-color: #a1a1aa;
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.45);
+  }
+  .hw-stage.wiring-pending .pin:not(.pending):hover {
+    border-color: #f59e0b;
+    background: #2b2416;
+    color: #fef3c7;
+  }
+  .editor-panel .panel-header {
+    flex-wrap: wrap;
+    row-gap: 5px;
+  }
+  .editor-panel .panel-header-actions {
+    flex-wrap: wrap;
+  }
+  .editor-panel .panel-header-actions button {
+    white-space: nowrap;
+  }
+
+  /* Compact Footer */
+  .site-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 5px 14px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+  .site-footer .sf-left,
+  .site-footer .sf-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .site-footer .sf-btn {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font-family: var(--sans);
+    font-size: 11px;
+    color: var(--ink-muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+  .site-footer .sf-btn:hover {
+    background: transparent;
+    color: var(--ink);
+  }
+  .site-footer .sf-ver {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--ink-faint);
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 17, 19, 0.56);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 1000;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal-dialog {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 3px;
+    width: 100%;
+    max-width: 620px;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+  }
+  .modal-dialog.narrow {
+    max-width: 460px;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface-alt);
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .modal-close {
+    padding: 2px 8px;
+    font-size: 13px;
+    line-height: 1.2;
+    border-color: var(--border);
+  }
+  .modal-tabs {
+    display: flex;
+    background: var(--surface-alt);
+    border-bottom: 1px solid var(--border);
+    padding: 0 10px;
+    overflow-x: auto;
+  }
+  .modal-tab {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    padding: 8px 12px;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+  .modal-tab:hover {
+    background: transparent;
+    color: var(--ink);
+  }
+  .modal-tab.active {
+    color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--ink);
+  }
+  .modal-body {
+    padding: 14px 16px;
+    overflow-y: auto;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--ink);
+  }
+  .modal-pane {
+    display: none;
+  }
+  .modal-pane.active {
+    display: block;
+  }
+  .guide-steps {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .guide-card {
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    border-radius: 2px;
+  }
+  .guide-card b {
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .kbd {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 0 5px;
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 2px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .modal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 14px;
+    background: var(--surface-alt);
+    border-top: 1px solid var(--border);
+  }
+
+  /* Welcome Mode Selection Cards */
+  .welcome-intro {
+    margin: 0 0 12px 0;
+    color: var(--ink-muted);
+    font-size: 12.5px;
+  }
+  .mode-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 560px) {
+    .mode-cards { grid-template-columns: 1fr; }
+  }
+  .mode-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    text-align: left;
+    padding: 14px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s, transform 0.08s;
+  }
+  .mode-card:hover {
+    background: var(--surface);
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
+  .mode-card .mc-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    background: var(--ink);
+    color: #ffffff;
+    border-radius: 2px;
+  }
+  .mode-card .mc-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .mode-card .mc-desc {
+    font-family: var(--sans);
+    font-size: 12px;
+    color: var(--ink-muted);
+    line-height: 1.5;
+  }
+  .mode-card .mc-cta {
+    margin-top: auto;
+    padding-top: 4px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .welcome-remember {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ink-muted);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* Contact Form */
+  .cf-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cf-note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .cf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .cf-field label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .cf-field input,
+  .cf-field select,
+  .cf-field textarea {
+    width: 100%;
+    font-family: var(--sans);
+    font-size: 12.5px;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .cf-field input:focus,
+  .cf-field select:focus,
+  .cf-field textarea:focus {
+    outline: none;
+    border-color: var(--border-strong);
+  }
+  .cf-field textarea {
+    min-height: 96px;
+    resize: vertical;
+  }
+  .cf-status {
+    font-size: 12px;
+    min-height: 18px;
+  }
+  .cf-status.ok { color: #15803d; font-weight: 600; }
+  .cf-status.err { color: #b91c1c; font-weight: 600; }
+  .cf-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
 </style>
 </head>
 <body>
@@ -914,7 +1383,10 @@
     <div class="brand">
       <h1>DUAL 8051 BOARD SIMULATOR</h1>
       <span class="sub">2 × MPC82G516 · PIN-TO-PIN WIRING · COUNTER · UART</span>
-      <a href="index.html" title="回到單板模擬器">← 單板版本</a>
+      <nav class="mode-switch" aria-label="模擬模式切換">
+        <a href="index.html?switch=1" id="linkSingleMode" title="切換到單板模擬器">單板</a>
+        <span class="ms-active" aria-current="page">雙板</span>
+      </nav>
     </div>
     <div class="controls">
       <div class="ctrl-group">
@@ -944,11 +1416,24 @@
         <button id="btnTheme" title="切換 LED 與七段顯示器發光色">LED: RED</button>
       </div>
     </div>
-    <div class="status-strip">
-      <span><i id="stateDot" class="state-dot"></i><strong id="stState">READY</strong></span>
-      <span>TIME: <strong id="stTime">0.00 ms</strong></span>
-      <span>A.PC: <strong id="stPcA">----</strong></span>
-      <span>B.PC: <strong id="stPcB">----</strong></span>
+    <div class="topbar-right">
+      <div class="status-strip">
+        <span><i id="stateDot" class="state-dot"></i><strong id="stState">READY</strong></span>
+        <span>TIME: <strong id="stTime">0.00 ms</strong></span>
+        <span>A.PC: <strong id="stPcA">----</strong></span>
+        <span>B.PC: <strong id="stPcB">----</strong></span>
+      </div>
+      <button type="button" id="btnGuide" class="guide-trigger" title="板子操作與使用說明">
+        <span class="ic-badge" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="6" width="12" height="12" rx="1.5"/>
+            <path d="M9 1v5M15 1v5M9 18v5M15 18v5M1 9h5M1 15h5M18 9h5M18 15h5"/>
+            <circle cx="9.5" cy="9.5" r="1" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <span>使用說明</span>
+        <span class="q-pill">?</span>
+      </button>
     </div>
   </header>
 
@@ -961,57 +1446,222 @@
 
   <!-- HARDWARE VIEW -->
   <section class="view hw-view active" id="view-hw">
-    <div class="hw-grid">
-      <div id="hwHostA"></div>
+    <div class="hw-stage" id="hwStage">
+      <svg id="wireSvg" class="wire-svg" aria-hidden="true"></svg>
+      <div class="hw-grid" id="hwGrid">
+        <div id="hwHostA"></div>
 
-      <!-- WIRING PANEL -->
-      <div class="panel wire-panel">
-        <div class="panel-header">
-          <span>WIRING · 接線面板</span>
-          <span class="hw-port-readout" style="color:var(--ink-muted)" id="wireCount">0 WIRES</span>
-        </div>
-        <div class="wp-body">
-          <div class="wp-form">
-            <div class="wp-ep">
-              <span>FROM</span>
-              <select id="wfB"><option value="0">A</option><option value="1">B</option></select>
-              <select id="wfP"></select>
-              <select id="wfBit"></select>
+        <!-- WIRING PANEL -->
+        <div class="panel wire-panel">
+          <div class="panel-header">
+            <span>WIRING · 接線面板</span>
+            <span class="hw-port-readout" style="color:var(--ink-muted)" id="wireCount">0 WIRES</span>
+          </div>
+          <div class="wp-body">
+            <div class="wp-form">
+              <div class="wp-ep">
+                <span>FROM</span>
+                <select id="wfB"><option value="0">A</option><option value="1">B</option></select>
+                <select id="wfP"></select>
+                <select id="wfBit"></select>
+              </div>
+              <div class="wp-ep">
+                <span>TO</span>
+                <select id="wtB"><option value="0">A</option><option value="1" selected>B</option></select>
+                <select id="wtP"></select>
+                <select id="wtBit"></select>
+              </div>
+              <div class="wp-actions">
+                <button id="btnWireAdd" class="primary">+ 加入接線</button>
+              </div>
             </div>
-            <div class="wp-ep">
-              <span>TO</span>
-              <select id="wtB"><option value="0">A</option><option value="1" selected>B</option></select>
-              <select id="wtP"></select>
-              <select id="wtBit"></select>
-            </div>
+            <div class="wp-msg" id="wireMsg">也可以直接點兩塊板子上的接腳來接線。</div>
+            <div class="wire-list" id="wireList"></div>
             <div class="wp-actions">
-              <button id="btnWireAdd" class="primary">+ 加入接線</button>
+              <button id="btnWireSwap" title="把所有接線的 A / B 對調">A ⇄ B 對調</button>
+              <button id="btnWireClear">清除全部</button>
+            </div>
+            <div class="wp-note">
+              <b>接線規則</b>：所有線為開汲極 wired-AND，任一端輸出 0 整條線就是 0；兩塊板子 <b>GND 已共地</b>。<br>
+              <b>視覺接線</b>：點第一支腳會出現跟隨滑鼠的導引線，再點目標腳即完成連線並收起線條；按 <b>Esc</b>、右鍵或點空白處可取消。<br>
+              <b>拆除接線</b>：右鍵接腳或點擊清單右側 ✕ 即可移除。<br>
+              <b>常用腳位</b>：P3.0=RXD、P3.1=TXD、P3.2=INT0、P3.3=INT1、P3.4=T0、P3.5=T1。
             </div>
           </div>
-          <div class="wp-msg" id="wireMsg">也可以直接點兩塊板子上的接腳來接線。</div>
-          <div class="wire-list" id="wireList"></div>
-          <div class="wp-actions">
-            <button id="btnWireDemo" title="A.P1.0 → B.P3.3 (INT1/GATE)，A.P1.7 → B.P3.5 (T1)">DEMO11 接線</button>
-            <button id="btnWireUart" title="A.P3.1 (TXD) ↔ B.P3.0 (RXD)，A.P3.0 (RXD) ↔ B.P3.1 (TXD)">UART 交叉接線</button>
-            <button id="btnWireSwap" title="把所有接線的 A / B 對調">A ⇄ B 對調</button>
-            <button id="btnWireClear">清除全部</button>
-          </div>
-          <div class="wp-note">
-            <b>接線規則</b>：所有線為開汲極 wired-AND，任一端輸出 0 整條線就是 0；兩塊板子 <b>GND 已共地</b>。<br>
-            <b>點接腳</b>：先點一支腳（虛線框），再點另一支腳即完成接線；再點同一支腳可取消。<br>
-            <b>右鍵接腳</b>：移除接在該腳上的所有線。<br>
-            <b>常用腳位</b>：P3.0=RXD、P3.1=TXD、P3.2=INT0、P3.3=INT1、P3.4=T0、P3.5=T1。
-          </div>
         </div>
-      </div>
 
-      <div id="hwHostB"></div>
+        <div id="hwHostB"></div>
+      </div>
     </div>
   </section>
 
   <!-- CODE VIEWS -->
   <section class="view" id="view-A"></section>
   <section class="view" id="view-B"></section>
+
+  <!-- COMPACT FOOTER -->
+  <footer class="site-footer">
+    <div class="sf-left">
+      <span>© 2026 8051 / MPC82G516 Simulator · 個人製作教學練習工具（非官方）</span>
+    </div>
+    <div class="sf-right">
+      <button type="button" class="sf-btn" id="btnFooterGuide">使用說明</button>
+      <button type="button" class="sf-btn" id="btnFooterPrivacy">隱私與說明</button>
+      <button type="button" class="sf-btn" id="btnFooterContact">匿名聯絡作者</button>
+      <span class="sf-ver">v2.0</span>
+    </div>
+  </footer>
+</div>
+
+<!-- FIRST-VISIT MODE SELECTION MODAL -->
+<div class="modal-backdrop" id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle">
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <h2 class="modal-title" id="welcomeModalTitle">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" rx="1.5"/>
+          <path d="M9 1v5M15 1v5M9 18v5M15 18v5M1 9h5M1 15h5M18 9h5M18 15h5"/>
+        </svg>
+        歡迎使用 8051 / MPC82G516 模擬器
+      </h2>
+      <button type="button" class="modal-close" data-close-modal="welcomeModal" aria-label="關閉">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="welcome-intro">請選擇這次要使用的模擬環境（之後隨時都能從左上角「單板 / 雙板」切換）：</p>
+      <div class="mode-cards">
+        <button type="button" class="mode-card" id="btnChooseSingle">
+          <span class="mc-tag">SINGLE BOARD</span>
+          <span class="mc-title">單板模擬器</span>
+          <span class="mc-desc">單顆 MPC82G516 開發板，程式碼、七段顯示器、LED、16 鍵與 Debug 面板同頁操作，適合日常語法與周邊練習。</span>
+          <span class="mc-cta">進入單板模擬 →</span>
+        </button>
+        <button type="button" class="mode-card" id="btnChooseDual">
+          <span class="mc-tag">DUAL BOARD</span>
+          <span class="mc-title">雙板互連模擬器</span>
+          <span class="mc-desc">兩塊 8051 同步運行，支援視覺化接腳導引線互連，適合測試 Counter 計數、外部中斷與 UART 雙機通訊。</span>
+          <span class="mc-cta">進入雙板模擬 →</span>
+        </button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <label class="welcome-remember">
+        <input type="checkbox" id="chkRememberMode" checked>
+        <span>記住我的選擇（下次進站自動進入）</span>
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- GUIDE MODAL -->
+<div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <h2 class="modal-title" id="guideModalTitle">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" rx="1.5"/>
+          <path d="M9 1v5M15 1v5M9 18v5M15 18v5M1 9h5M1 15h5M18 9h5M18 15h5"/>
+        </svg>
+        DUAL 8051 模擬器使用說明
+      </h2>
+      <button type="button" class="modal-close" data-close-modal="guideModal" aria-label="關閉">✕</button>
+    </div>
+    <div class="modal-tabs" role="tablist">
+      <button type="button" class="modal-tab active" data-gtab="start">快速上手</button>
+      <button type="button" class="modal-tab" data-gtab="hw">硬體與接線</button>
+      <button type="button" class="modal-tab" data-gtab="debug">Debug 與快捷鍵</button>
+      <button type="button" class="modal-tab" data-gtab="privacy">關於與隱私</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-pane active" data-gpane="start">
+        <ol class="guide-steps">
+          <li><b>撰寫或載入程式</b>：切換到上方 <b>BOARD A · 程式碼</b> 與 <b>BOARD B · 程式碼</b> 分頁，直接貼上 Keil A51 組合語言或按 <code>OPEN .ASM/.TXT</code> 載入。程式會自動儲存在目前裝置瀏覽器中。</li>
+          <li><b>完成雙板接線</b>：回到 <b>HARDWARE · 硬體與接線</b>，直接點板子上的兩支接腳（接線過程中會有跟隨滑鼠的導引線輔助），或用中間接線面板下拉選單加入。</li>
+          <li><b>組譯並執行</b>：按上方 <code>ASSEMBLE ALL</code> 組譯兩塊板子，再按 <code>RUN</code> 同步執行，或使用 <code>STEP</code> 單步追蹤。</li>
+          <li><b>切換單板模式</b>：若只需測試單一晶片，可隨時點擊左上角 <b>單板 / 雙板</b> 切換器。</li>
+        </ol>
+      </div>
+      <div class="modal-pane" data-gpane="hw">
+        <div class="guide-card">
+          <b>板載周邊（低態動作 0 = ON，BIT0 = 左）</b><br>
+          • <b>4-DIGIT 7-SEG</b>：P0 控制段碼、P4 (0E8H) 控制掃描位數。<br>
+          • <b>8x LED</b>：對應 P1.0（左）至 P1.7（右）。<br>
+          • <b>16-KEY</b>：對應 P2 / P3，按下為 0；<b>左鍵</b>瞬時按下、<b>右鍵或 Shift+點擊</b>鎖定按住。
+        </div>
+        <div class="guide-card">
+          <b>視覺化接線與電氣規則</b><br>
+          • 所有連線皆採<b>開汲極 wired-AND</b>（任一端輸出 0 整條線即為 0），兩塊板子 GND 已共地。<br>
+          • 點一支腳會出現跟隨滑鼠的導引線，點另一支腳完成後線條會自動收起（接線標記保留於接腳色框與中間清單）；按 <span class="kbd">Esc</span>、右鍵或點空白處可取消。<br>
+          • <b>右鍵點擊接腳</b>或按清單右側 <code>✕</code> 可快速拆除接線。
+        </div>
+      </div>
+      <div class="modal-pane" data-gpane="debug">
+        <div class="guide-card">
+          <b>可收合 Debug 面板</b><br>
+          在程式碼分頁右上角點擊 <code>DEBUG: 顯示 / 隱藏</code>，即可收合右側的暫存器、PC、旗標、RAM 與反組譯檢視區，讓程式碼編輯區展開至全寬。偏好設定會自動記憶。
+        </div>
+        <div class="guide-card">
+          <b>常用操作與快捷鍵</b><br>
+          • <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span>：組譯目前分頁（硬體頁則組譯全部）。<br>
+          • <span class="kbd">F10</span>：單步執行下一個指令。<br>
+          • <span class="kbd">Esc</span>：取消接線選取或關閉彈窗。<br>
+          • <b>設定斷點</b>：點擊程式碼左側行號即可切換紅點斷點。
+        </div>
+      </div>
+      <div class="modal-pane" data-gpane="privacy">
+        <div class="guide-card">
+          <b>非官方教學與練習工具</b><br>
+          本網站為個人製作之 8051 / MPC82G516 網頁模擬器，僅供學習與實作練習使用；MPC82G516、Keil A51 等相關名稱與規格之權利歸原權利人所有。
+        </div>
+        <div class="guide-card">
+          <b>資料儲存與匿名分析</b><br>
+          • 你撰寫的程式碼、接線與介面偏好僅儲存在本機瀏覽器的 <code>localStorage</code>，不會上傳至任何伺服器。<br>
+          • 本站使用 Google Analytics 4 與 Microsoft Clarity 收集匿名操作統計以改善體驗；匿名聯絡表單已啟用隱私遮罩，不會錄下你的輸入內容。
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="btnGuideToContact">遇到問題？匿名聯絡作者</button>
+      <button type="button" class="primary" data-close-modal="guideModal">我知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- ANONYMOUS CONTACT MODAL -->
+<div class="modal-backdrop" id="contactModal" role="dialog" aria-modal="true" aria-labelledby="contactModalTitle">
+  <div class="modal-dialog narrow">
+    <div class="modal-head">
+      <h2 class="modal-title" id="contactModalTitle">匿名聯絡作者 / 回饋意見</h2>
+      <button type="button" class="modal-close" data-close-modal="contactModal" aria-label="關閉">✕</button>
+    </div>
+    <div class="modal-body">
+      <form class="cf-form" id="contactForm">
+        <p class="cf-note">無需登入、完全匿名；送出後會直接轉達給網站維護者。</p>
+        <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" style="display:none">
+        <div class="cf-field">
+          <label for="cfCategory">回饋類型</label>
+          <select id="cfCategory" name="category" data-clarity-mask="true">
+            <option value="問題回報 (Bug)">問題回報 (Bug)</option>
+            <option value="功能建議">功能建議</option>
+            <option value="使用疑問">使用疑問</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+        <div class="cf-field">
+          <label for="cfMessage">訊息內容 *</label>
+          <textarea id="cfMessage" name="message" required maxlength="2000" placeholder="請描述遇到的狀況、建議或想法…" data-clarity-mask="true"></textarea>
+        </div>
+        <div class="cf-field">
+          <label for="cfReply">聯絡方式（選填，留空即完全匿名）</label>
+          <input type="text" id="cfReply" name="reply_to" maxlength="120" placeholder="若希望收到回覆可留信箱或稱呼，可不填" data-clarity-mask="true">
+        </div>
+        <div class="cf-status" id="cfStatus" role="status" aria-live="polite"></div>
+        <div class="cf-actions">
+          <button type="button" data-close-modal="contactModal">取消</button>
+          <button type="submit" class="primary" id="cfSubmit">匿名送出</button>
+        </div>
+      </form>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -3495,14 +4145,17 @@ class WiringEngine {
     /* ---------- Code + inspector view ---------- */
     buildCodeView(host) {
       host.innerHTML = `
-        <main class="workspace">
+        <main class="workspace" data-role="workspace">
           <section class="panel editor-panel">
             <div class="panel-header">
               <span><b class="board-badge">${this.letter}</b> <span data-role="codeTitle"></span> · KEIL A51 SOURCE</span>
               <div class="panel-header-actions">
+                <span class="save-badge" data-role="saveBadge" title="程式碼會自動儲存在此裝置的瀏覽器">已自動儲存</span>
+                <button data-role="btnDebugToggle" title="顯示或隱藏暫存器、PC、記憶體等 Debug 面板">DEBUG: 顯示</button>
                 <button data-role="btnAsm" title="組譯此板程式 (兩塊板子會一起重置)">ASSEMBLE ${this.letter}</button>
                 <button data-role="btnCopyToOther" title="將 BOARD ${this.letter} 的程式碼直接複製到 BOARD ${this.letter === 'A' ? 'B' : 'A'} 並自動 ASSEMBLE ALL">COPY TO ${this.letter === 'A' ? 'B' : 'A'}</button>
                 <button data-role="btnLoad">OPEN .ASM/.TXT</button>
+                <button data-role="btnClearCode" title="清空目前程式碼">清空</button>
                 <input type="file" data-role="file" accept=".asm,.a51,.txt,.inc" style="display:none">
               </div>
             </div>
@@ -3551,6 +4204,9 @@ class WiringEngine {
         </main>`;
       const root = host;
       this.codeRoot = root;
+      this.workspaceEl = this.q(root, 'workspace');
+      this.btnDebugToggle = this.q(root, 'btnDebugToggle');
+      this.saveBadge = this.q(root, 'saveBadge');
       this.codeInput = this.q(root, 'code');
       this.gutter = this.q(root, 'gutter');
       this.pcBar = this.q(root, 'pcBar');
@@ -3565,13 +4221,31 @@ class WiringEngine {
       this.ramTable = this.q(root, 'ram');
       this.disasmList = this.q(root, 'disasm');
 
-      this.codeInput.value = store.get('code' + this.letter, '');
+      const restored = store.get('code' + this.letter, '');
+      this.codeInput.value = restored;
+      this.saveBadge.textContent = restored.trim() ? '已載入上次程式' : '自動儲存就緒';
+
       let saveTimer = null;
+      let badgeTimer = null;
+      this.saveCodeNow = (label = '已自動儲存') => {
+        clearTimeout(saveTimer);
+        store.set('code' + this.letter, this.codeInput.value);
+        this.saveBadge.textContent = label;
+        this.saveBadge.className = 'save-badge saved';
+        clearTimeout(badgeTimer);
+        badgeTimer = setTimeout(() => { this.saveBadge.className = 'save-badge'; }, 1600);
+      };
+      const scheduleSave = () => {
+        this.saveBadge.textContent = '儲存中…';
+        this.saveBadge.className = 'save-badge saving';
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => this.saveCodeNow('已自動儲存'), 450);
+      };
+
       this.codeInput.addEventListener('input', () => {
         this.errorLines.clear();
         this.updateGutter();
-        clearTimeout(saveTimer);
-        saveTimer = setTimeout(() => store.set('code' + this.letter, this.codeInput.value), 400);
+        scheduleSave();
       });
       this.codeInput.addEventListener('scroll', () => {
         this.gutter.scrollTop = this.codeInput.scrollTop;
@@ -3583,6 +4257,7 @@ class WiringEngine {
           const s = this.codeInput.selectionStart, end = this.codeInput.selectionEnd;
           this.codeInput.value = this.codeInput.value.slice(0, s) + '    ' + this.codeInput.value.slice(end);
           this.codeInput.selectionStart = this.codeInput.selectionEnd = s + 4;
+          scheduleSave();
         }
       });
       this.gutter.addEventListener('click', (e) => {
@@ -3592,6 +4267,21 @@ class WiringEngine {
         if (this.breakpoints.has(ln)) this.breakpoints.delete(ln);
         else this.breakpoints.add(ln);
         this.updateGutter();
+      });
+
+      this.btnDebugToggle.addEventListener('click', () => {
+        applyDebugOpen(!debugOpen, true);
+      });
+
+      this.q(root, 'btnClearCode').addEventListener('click', () => {
+        if (!this.codeInput.value.trim()) return;
+        if (!window.confirm(`確定要清空 BOARD ${this.letter} 的程式碼嗎？`)) return;
+        this.codeInput.value = '';
+        this.breakpoints.clear();
+        this.errorLines.clear();
+        this.updateGutter();
+        this.saveCodeNow('已清空並儲存');
+        this.consoleBox.innerHTML = `<div class="ok">已清空 BOARD ${this.letter} 程式碼。</div>`;
       });
 
       this.q(root, 'btnAsm').addEventListener('click', () => assembleBoards([this]));
@@ -3608,7 +4298,7 @@ class WiringEngine {
           }
           const target = boards[otherIdx];
           target.codeInput.value = src;
-          store.set('code' + target.letter, src);
+          target.saveCodeNow('已同步儲存');
           target.breakpoints.clear();
           target.errorLines.clear();
           target.updateGutter();
@@ -3630,7 +4320,7 @@ class WiringEngine {
         const reader = new FileReader();
         reader.onload = (ev) => {
           this.codeInput.value = ev.target.result;
-          store.set('code' + this.letter, this.codeInput.value);
+          this.saveCodeNow('已載入並儲存');
           this.breakpoints.clear();
           trackEvent('sim_load_file', { board: 'dual', slot: this.letter });
           assembleBoards([this]);
@@ -3953,8 +4643,15 @@ class WiringEngine {
   }
 
   /* ------------------------------------------------------------------------
-     Wiring panel controller
+     Wiring panel controller + Visual SVG Preview Wire (active only while wiring)
      ------------------------------------------------------------------------ */
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const svgEl = (tag, attrs) => {
+    const el = document.createElementNS(SVG_NS, tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    return el;
+  };
+
   class WirePanel {
     constructor(engine) {
       this.engine = engine;
@@ -3962,7 +4659,17 @@ class WiringEngine {
       this.list = $('wireList');
       this.msg = $('wireMsg');
       this.count = $('wireCount');
+      this.hwStage = $('hwStage');
+      this.svg = $('wireSvg');
       this.levelEls = [];
+      this.previewGroup = null;
+      this.previewCasing = null;
+      this.previewCore = null;
+      this.previewStartDot = null;
+      this.previewEndDot = null;
+      this.mouseClient = null;
+      this.previewRaf = null;
+
       for (const id of ['wfP', 'wtP']) {
         $(id).innerHTML = PORT_NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join('');
       }
@@ -3977,24 +4684,14 @@ class WiringEngine {
         const b = { b: +$('wtB').value, p: +$('wtP').value, bit: +$('wtBit').value };
         this.tryAdd(a, b);
       });
-      $('btnWireDemo').addEventListener('click', () => {
-        this.engine.clear();
-        this.engine.add({ b: 0, p: 1, bit: 0 }, { b: 1, p: 3, bit: 3 });
-        this.engine.add({ b: 0, p: 1, bit: 7 }, { b: 1, p: 3, bit: 5 });
-        this.changed('已套用 DEMO11 接線：A.P1.0 → B.P3.3 (INT1 / GATE)、A.P1.7 → B.P3.5 (T1 計數輸入)', 'ok');
-      });
-      $('btnWireUart').addEventListener('click', () => {
-        this.engine.clear();
-        this.engine.add({ b: 0, p: 3, bit: 1 }, { b: 1, p: 3, bit: 0 });
-        this.engine.add({ b: 0, p: 3, bit: 0 }, { b: 1, p: 3, bit: 1 });
-        this.changed('已套用 UART 交叉接線：A.P3.1 (TXD) ↔ B.P3.0 (RXD)、A.P3.0 (RXD) ↔ B.P3.1 (TXD)', 'ok');
-      });
       $('btnWireSwap').addEventListener('click', () => {
+        this.cancelPending();
         const list = this.engine.serialize().map(w => ({ a: { ...w.a, b: 1 - w.a.b }, b: { ...w.b, b: 1 - w.b.b } }));
         this.engine.load(list);
         this.changed('已將所有接線的 A / B 對調', 'ok');
       });
       $('btnWireClear').addEventListener('click', () => {
+        this.cancelPending();
         this.engine.clear();
         this.changed('已清除所有接線', 'ok');
       });
@@ -4004,6 +4701,115 @@ class WiringEngine {
         this.engine.remove(+btn.dataset.del);
         this.changed('已移除接線', 'ok');
       });
+
+      // Mouse-following preview wire while selecting target pin (throttled via rAF)
+      document.addEventListener('mousemove', (e) => {
+        if (!this.pending || activeView !== 'hw') return;
+        this.mouseClient = { x: e.clientX, y: e.clientY };
+        if (this.previewRaf !== null) return;
+        this.previewRaf = requestAnimationFrame(() => {
+          this.previewRaf = null;
+          this.updatePreviewPath();
+        });
+      }, { passive: true });
+
+      // Click empty space or right-click cancels pending wire
+      $('view-hw').addEventListener('click', (e) => {
+        if (!this.pending) return;
+        if (e.target.closest('.pin')) return;
+        this.cancelPending('已取消接線選取');
+      });
+      $('view-hw').addEventListener('contextmenu', (e) => {
+        if (!this.pending) return;
+        if (e.target.closest('.pin')) return;
+        e.preventDefault();
+        this.cancelPending('已取消接線選取');
+      });
+    }
+
+    getPinCenter(ep) {
+      const b = boards[ep.b];
+      if (!b || !b.pinEls[ep.p] || !b.pinEls[ep.p][ep.bit]) return null;
+      const pinEl = b.pinEls[ep.p][ep.bit];
+      const stageRect = this.hwStage.getBoundingClientRect();
+      const pinRect = pinEl.getBoundingClientRect();
+      if (pinRect.width === 0 && pinRect.height === 0) return null;
+      return {
+        x: (pinRect.left + pinRect.width / 2) - stageRect.left,
+        y: (pinRect.top + pinRect.height / 2) - stageRect.top
+      };
+    }
+
+    buildBezierD(p1, p2) {
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const dist = Math.hypot(dx, dy);
+      const arch = Math.min(72, Math.max(24, dist * 0.16));
+      const mx = (p1.x + p2.x) / 2;
+      const my = (p1.y + p2.y) / 2;
+      const cy = my + arch * 0.55;
+      const cx = mx + (Math.abs(dx) < 40 ? 28 : 0);
+      return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    }
+
+    ensurePreviewGroup() {
+      if (this.previewGroup) return;
+      const g = svgEl('g', { class: 'wire-preview-group' });
+      const casing = svgEl('path', { class: 'wire-preview-casing', d: '' });
+      const core = svgEl('path', { class: 'wire-preview-core', d: '' });
+      const startDot = svgEl('circle', { class: 'wire-dot', r: '4.2', fill: '#f59e0b' });
+      const endDot = svgEl('circle', { class: 'wire-dot', r: '3.8', fill: '#f59e0b' });
+      g.appendChild(casing);
+      g.appendChild(core);
+      g.appendChild(startDot);
+      g.appendChild(endDot);
+      this.svg.appendChild(g);
+      this.previewGroup = g;
+      this.previewCasing = casing;
+      this.previewCore = core;
+      this.previewStartDot = startDot;
+      this.previewEndDot = endDot;
+    }
+
+    updatePreviewPath() {
+      if (!this.pending || !this.mouseClient || activeView !== 'hw') return;
+      const p1 = this.getPinCenter(this.pending);
+      if (!p1) return;
+      const stageRect = this.hwStage.getBoundingClientRect();
+      const p2 = {
+        x: this.mouseClient.x - stageRect.left,
+        y: this.mouseClient.y - stageRect.top
+      };
+      this.ensurePreviewGroup();
+      const d = this.buildBezierD(p1, p2);
+      this.previewCasing.setAttribute('d', d);
+      this.previewCore.setAttribute('d', d);
+      this.previewStartDot.setAttribute('cx', p1.x.toFixed(1));
+      this.previewStartDot.setAttribute('cy', p1.y.toFixed(1));
+      this.previewEndDot.setAttribute('cx', p2.x.toFixed(1));
+      this.previewEndDot.setAttribute('cy', p2.y.toFixed(1));
+    }
+
+    clearPreview() {
+      if (this.previewRaf !== null) {
+        cancelAnimationFrame(this.previewRaf);
+        this.previewRaf = null;
+      }
+      this.svg.innerHTML = '';
+      this.previewGroup = null;
+      this.previewCasing = null;
+      this.previewCore = null;
+      this.previewStartDot = null;
+      this.previewEndDot = null;
+      this.hwStage.classList.remove('wiring-pending');
+    }
+
+    cancelPending(msg) {
+      if (!this.pending) return;
+      this.pending = null;
+      this.clearPreview();
+      if (msg) this.say(msg, '');
+      this.decorate();
     }
 
     tryAdd(a, b) {
@@ -4018,14 +4824,17 @@ class WiringEngine {
     pinClicked(e) {
       if (!this.pending) {
         this.pending = e;
-        this.say(`已選取 ${WiringEngine.label(e)}，再點另一支接腳完成接線（點同一支取消）`, '');
+        this.hwStage.classList.add('wiring-pending');
+        this.say(`已選取 ${WiringEngine.label(e)}，移動滑鼠並點擊目標接腳完成接線（Esc 或點空白處取消）`, '');
         this.decorate();
+        if (this.mouseClient) this.updatePreviewPath();
         return;
       }
       const a = this.pending;
       this.pending = null;
+      this.clearPreview();
       if (WiringEngine.key(a) === WiringEngine.key(e)) {
-        this.say('已取消選取', '');
+        this.say('已取消接線選取', '');
         this.decorate();
         return;
       }
@@ -4035,6 +4844,7 @@ class WiringEngine {
 
     pinRightClicked(e) {
       this.pending = null;
+      this.clearPreview();
       const n = this.engine.removeAtPin(e);
       this.changed(n ? `已移除 ${WiringEngine.label(e)} 上的 ${n} 條接線` : `${WiringEngine.label(e)} 沒有接線`, n ? 'ok' : '');
     }
@@ -4092,7 +4902,22 @@ class WiringEngine {
   /* ------------------------------------------------------------------------
      System (both boards in lock-step on a shared clock)
      ------------------------------------------------------------------------ */
+  let debugOpen = store.get('debugPanelOpen', false);
+  function applyDebugOpen(open, persist) {
+    debugOpen = !!open;
+    if (persist) store.set('debugPanelOpen', debugOpen);
+    for (const b of boards) {
+      if (b.workspaceEl) b.workspaceEl.classList.toggle('debug-collapsed', !debugOpen);
+      if (b.btnDebugToggle) {
+        b.btnDebugToggle.textContent = debugOpen ? 'DEBUG: 顯示' : 'DEBUG: 隱藏';
+        b.btnDebugToggle.classList.toggle('active-toggle', debugOpen);
+      }
+    }
+    if (persist) trackEvent('toggle_debug', { board: 'dual', open: debugOpen });
+  }
+
   const boards = [new Board(0, 'A', 'BOARD A (TX)'), new Board(1, 'B', 'BOARD B (RX)')];
+  applyDebugOpen(debugOpen, false);
   wiring = new WiringEngine(boards.map(b => b.cpu));
   wireUI = new WirePanel(wiring);
   wiring.load(store.get('wires', []));
@@ -4281,12 +5106,157 @@ class WiringEngine {
     activeView = v;
     document.querySelectorAll('.view-tab').forEach(t => t.classList.toggle('active', t.dataset.view === v));
     document.querySelectorAll('.view').forEach(el => el.classList.toggle('active', el.id === 'view-' + v));
-    const b = boards.find(x => x.letter === v);
-    if (b) {
-      b.renderInspector(true);
-      b.updateGutter();
+    if (v !== 'hw') {
+      wireUI.cancelPending();
+      const b = boards.find(x => x.letter === v);
+      if (b) {
+        b.renderInspector(true);
+        b.updateGutter();
+      }
     }
   }
+
+  /* --- Modals (Welcome Mode, Guide & Anonymous Contact via Web3Forms) --- */
+  const WEB3FORMS_KEY = '9bc0596f-4f0a-4dce-8c42-d479d53dd3ea';
+  const welcomeModal = $('welcomeModal');
+  const guideModal = $('guideModal');
+  const contactModal = $('contactModal');
+
+  function openModal(el) {
+    if (!el) return;
+    el.classList.add('open');
+  }
+  function closeModal(el) {
+    if (!el) return;
+    el.classList.remove('open');
+  }
+  function closeAnyModal() {
+    let closed = false;
+    for (const m of [contactModal, guideModal, welcomeModal]) {
+      if (m && m.classList.contains('open')) {
+        closeModal(m);
+        closed = true;
+      }
+    }
+    return closed;
+  }
+  function switchGuideTab(tabName) {
+    guideModal.querySelectorAll('[data-gtab]').forEach(t => t.classList.toggle('active', t.dataset.gtab === tabName));
+    guideModal.querySelectorAll('[data-gpane]').forEach(p => p.classList.toggle('active', p.dataset.gpane === tabName));
+  }
+  function openGuide(tabName = 'start') {
+    switchGuideTab(tabName);
+    openModal(guideModal);
+    trackEvent('open_guide', { board: 'dual', tab: tabName });
+  }
+  function openContact() {
+    $('cfStatus').textContent = '';
+    $('cfStatus').className = 'cf-status';
+    openModal(contactModal);
+    trackEvent('open_contact', { board: 'dual' });
+    setTimeout(() => $('cfMessage').focus(), 40);
+  }
+
+  $('btnGuide').addEventListener('click', () => openGuide('start'));
+  $('btnFooterGuide').addEventListener('click', () => openGuide('start'));
+  $('btnFooterPrivacy').addEventListener('click', () => openGuide('privacy'));
+  $('btnFooterContact').addEventListener('click', openContact);
+  $('btnGuideToContact').addEventListener('click', () => {
+    closeModal(guideModal);
+    openContact();
+  });
+  guideModal.querySelectorAll('[data-gtab]').forEach(btn => {
+    btn.addEventListener('click', () => switchGuideTab(btn.dataset.gtab));
+  });
+  document.querySelectorAll('[data-close-modal]').forEach(btn => {
+    btn.addEventListener('click', () => closeModal($(btn.dataset.closeModal)));
+  });
+  for (const m of [welcomeModal, guideModal, contactModal]) {
+    m.addEventListener('click', (e) => {
+      if (e.target === m) closeModal(m);
+    });
+  }
+
+  function getPreferredMode() {
+    try { return localStorage.getItem('sim8051.preferredMode'); } catch (e) { return null; }
+  }
+  function setPreferredMode(mode) {
+    try { localStorage.setItem('sim8051.preferredMode', mode); } catch (e) { /* ignore */ }
+  }
+
+  $('btnChooseSingle').addEventListener('click', () => {
+    const remember = $('chkRememberMode').checked;
+    if (remember) setPreferredMode('single');
+    trackEvent('select_mode', { mode: 'single', remember, entry: 'dual' });
+    window.location.replace('index.html?switch=1');
+  });
+  $('btnChooseDual').addEventListener('click', () => {
+    const remember = $('chkRememberMode').checked;
+    if (remember) setPreferredMode('dual');
+    trackEvent('select_mode', { mode: 'dual', remember, entry: 'dual' });
+    closeModal(welcomeModal);
+  });
+
+  const linkSingleMode = $('linkSingleMode');
+  if (linkSingleMode) {
+    linkSingleMode.addEventListener('click', () => {
+      if (getPreferredMode()) setPreferredMode('single');
+      trackEvent('switch_mode', { from: 'dual', to: 'single' });
+    });
+  }
+
+  const contactForm = $('contactForm');
+  const cfStatus = $('cfStatus');
+  const cfSubmit = $('cfSubmit');
+  contactForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('cfMessage').value.trim();
+    if (!msg) {
+      cfStatus.textContent = '請填寫訊息內容。';
+      cfStatus.className = 'cf-status err';
+      return;
+    }
+    const category = $('cfCategory').value;
+    const replyTo = $('cfReply').value.trim();
+    cfSubmit.disabled = true;
+    cfSubmit.textContent = '送出中…';
+    cfStatus.textContent = '';
+    cfStatus.className = 'cf-status';
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_KEY,
+          subject: `[8051 Dual Simulator] ${category}`,
+          from_name: '8051 Simulator Anonymous User',
+          botcheck: '',
+          page: 'dual.html (雙板模擬器)',
+          version: 'v2.0',
+          category,
+          reply_contact: replyTo || '（匿名，未留聯絡方式）',
+          message: msg
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        cfStatus.textContent = '已匿名送出，感謝你的回饋！';
+        cfStatus.className = 'cf-status ok';
+        contactForm.reset();
+        trackEvent('contact_submit', { board: 'dual', category, ok: true });
+        setTimeout(() => closeModal(contactModal), 1400);
+      } else {
+        throw new Error(data.message || '送出失敗');
+      }
+    } catch (err) {
+      cfStatus.textContent = '送出時發生錯誤，請稍後再試。';
+      cfStatus.className = 'cf-status err';
+      trackEvent('contact_submit', { board: 'dual', category, ok: false });
+    } finally {
+      cfSubmit.disabled = false;
+      cfSubmit.textContent = '匿名送出';
+    }
+  });
 
   /* --- Wire up global controls --- */
   $('btnAssembleAll').addEventListener('click', () => assembleBoards(boards));
@@ -4313,6 +5283,14 @@ class WiringEngine {
   document.querySelectorAll('.view-tab').forEach(t => t.addEventListener('click', () => switchView(t.dataset.view)));
 
   window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (closeAnyModal()) return;
+      if (wireUI.pending) {
+        wireUI.cancelPending('已取消接線選取');
+        return;
+      }
+    }
+    if (welcomeModal.classList.contains('open') || guideModal.classList.contains('open') || contactModal.classList.contains('open')) return;
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
       const b = boards.find(x => x.letter === activeView);
@@ -4322,22 +5300,34 @@ class WiringEngine {
     if (e.key === 'F10') {
       e.preventDefault();
       doStep();
-    } else if (e.key === 'Escape' && wireUI.pending) {
-      wireUI.pending = null;
-      wireUI.say('已取消選取', '');
-      wireUI.decorate();
     }
   });
 
   /* --- Boot --- */
+  const urlParams = new URLSearchParams(window.location.search);
+  const isManualSwitch = urlParams.get('switch') === '1';
+  if (isManualSwitch) {
+    try { window.history.replaceState(null, '', window.location.pathname); } catch (e) { /* ignore */ }
+  } else {
+    const pref = getPreferredMode();
+    if (pref === 'single') {
+      window.location.replace('index.html');
+      return;
+    }
+  }
+
   wireUI.renderList();
   wireUI.decorate();
   if (wiring.wires.length === 0) {
-    wireUI.say('尚未接線：可按「DEMO11 接線」，或直接點兩塊板子上的接腳。', '');
+    wireUI.say('尚未接線：直接點兩塊板子上的接腳即可完成接線。', '');
   }
   renderAll(true);
   for (const b of boards) b.updateGutter();
   setStatus(boards.some(b => b.codeInput.value.trim()) ? 'READY' : 'NO PROGRAM', '');
+
+  if (!isManualSwitch && !getPreferredMode()) {
+    openModal(welcomeModal);
+  }
 
   // Expose for debugging / automated tests
   window.dualSim = { boards, wiring, assembleBoards, startRun, stopRun, doStep, doReset, switchView };
