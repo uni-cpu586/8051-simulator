@@ -24,10 +24,10 @@
     </div>
     <div class="controls">
       <div class="ctrl-group">
-        <button id="btnAssemble" data-i18n-title="tipAssemble" title="組譯程式碼 (Ctrl+Enter)">ASSEMBLE</button>
-        <button id="btnRun" class="primary" data-i18n-title="tipRun" title="執行 / 暫停">RUN</button>
-        <button id="btnStep" data-i18n-title="tipStep" title="單步執行 (F10)">STEP</button>
-        <button id="btnReset" data-i18n-title="tipReset" title="重置 MCU 與計時器">RESET</button>
+        <button id="btnAssemble" class="btn-asm" data-i18n-title="tipAssemble" title="組譯程式碼 (Ctrl+Enter)">ASSEMBLE</button>
+        <button id="btnRun" class="primary btn-run" data-i18n-title="tipRun" title="執行 / 暫停">RUN</button>
+        <button id="btnStep" class="btn-step" data-i18n-title="tipStep" title="單步執行 (F10)">STEP</button>
+        <button id="btnReset" class="btn-reset" data-i18n-title="tipReset" title="重置 MCU 與計時器">RESET</button>
       </div>
       <div class="ctrl-group">
         <select id="selClock" data-i18n-title="tipClock" title="震盪頻率 (12T 模式)">
@@ -52,7 +52,7 @@
     </div>
     <div class="topbar-right">
       <div class="status-strip">
-        <span><i id="stateDot" class="state-dot"></i><strong id="stState">READY</strong></span>
+        <span id="statusPill" class="status-pill"><i id="stateDot" class="state-dot"></i><strong id="stState">READY</strong></span>
         <span>PC: <strong id="stPC">0000H</strong></span>
         <span>CYCLES: <strong id="stCycles">0</strong></span>
         <span>TIME: <strong id="stTime">0.00 ms</strong></span>

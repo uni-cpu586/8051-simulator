@@ -24,10 +24,10 @@
     </div>
     <div class="controls">
       <div class="ctrl-group">
-        <button id="btnAssembleAll" data-i18n-title="tipAssembleAll" title="組譯兩塊板子的程式並同時重置 (Ctrl+Enter)">ASSEMBLE ALL</button>
-        <button id="btnRun" class="primary" data-i18n-title="tipRun" title="兩塊板子同時執行 / 暫停">RUN</button>
-        <button id="btnStep" data-i18n-title="tipStep" title="單步執行 (F10)：執行時脈落後的那塊板子的一個指令">STEP</button>
-        <button id="btnReset" data-i18n-title="tipReset" title="同時重置兩塊板子">RESET</button>
+        <button id="btnAssembleAll" class="btn-asm" data-i18n-title="tipAssembleAll" title="組譯兩塊板子的程式並同時重置 (Ctrl+Enter)">ASSEMBLE ALL</button>
+        <button id="btnRun" class="primary btn-run" data-i18n-title="tipRun" title="兩塊板子同時執行 / 暫停">RUN</button>
+        <button id="btnStep" class="btn-step" data-i18n-title="tipStep" title="單步執行 (F10)：執行時脈落後的那塊板子的一個指令">STEP</button>
+        <button id="btnReset" class="btn-reset" data-i18n-title="tipReset" title="同時重置兩塊板子">RESET</button>
       </div>
       <div class="ctrl-group">
         <select id="selClock" data-i18n-title="tipClock" title="兩塊板子共用的震盪頻率 (12T 模式)">
@@ -52,7 +52,7 @@
     </div>
     <div class="topbar-right">
       <div class="status-strip">
-        <span><i id="stateDot" class="state-dot"></i><strong id="stState">READY</strong></span>
+        <span id="statusPill" class="status-pill"><i id="stateDot" class="state-dot"></i><strong id="stState">READY</strong></span>
         <span>TIME: <strong id="stTime">0.00 ms</strong></span>
         <span>A.PC: <strong id="stPcA">----</strong></span>
         <span>B.PC: <strong id="stPcB">----</strong></span>

@@ -2405,6 +2405,7 @@ class WiringEngine {
   const selClock = $('selClock');
   const selSpeed = $('selSpeed');
   const btnRun = $('btnRun');
+  const statusPill = $('statusPill');
   const stateDot = $('stateDot');
   const stState = $('stState');
 
@@ -2465,7 +2466,7 @@ class WiringEngine {
       host.innerHTML = `
         <div class="panel board-panel">
           <div class="panel-header">
-            <span class="board-name"><b class="board-badge">${this.letter}</b><input class="name-input" data-role="name" maxlength="24" data-i18n-title="tipBoardRename" title="點擊可改名"></span>
+            <span class="board-name"><b class="board-badge" data-board="${this.letter}">${this.letter}</b><input class="name-input" data-role="name" maxlength="24" data-i18n-title="tipBoardRename" title="點擊可改名"></span>
             <span class="hw-port-readout" style="color:var(--ink-muted)" data-role="hdrStatus">NO PROGRAM</span>
           </div>
           <div class="board-body">
@@ -2502,8 +2503,8 @@ class WiringEngine {
               </div>
               <div class="pin-grid" data-role="pins"></div>
               <div class="pin-legend">
-                <span><i style="background:#3a3a42"></i>HIGH (1)</span>
-                <span><i style="background:#0b0b0d"></i>LOW (0)</span>
+                <span><i style="background:#45536a"></i>HIGH (1)</span>
+                <span><i style="background:#151b25"></i>LOW (0)</span>
                 <span><i style="box-shadow:inset 0 0 0 2px #f59e0b"></i><span data-i18n="pinWiredLegend">已接線</span></span>
               </div>
             </div>
@@ -2719,6 +2720,8 @@ class WiringEngine {
           el.innerHTML = `<span class="pl">.${bit}</span>`;
           el.addEventListener('click', () => wireUI.pinClicked({ b: this.idx, p: pi, bit }));
           el.addEventListener('contextmenu', (e) => { e.preventDefault(); wireUI.pinRightClicked({ b: this.idx, p: pi, bit }); });
+          el.addEventListener('mouseenter', () => wireUI.pinHoverEnter({ b: this.idx, p: pi, bit }));
+          el.addEventListener('mouseleave', () => wireUI.pinHoverLeave());
           row.appendChild(el);
           this.pinEls[pi][bit] = el;
           this.pinCache[pi][bit] = -1;
@@ -2755,7 +2758,7 @@ class WiringEngine {
         <main class="workspace" data-role="workspace">
           <section class="panel editor-panel">
             <div class="panel-header">
-              <span><b class="board-badge">${this.letter}</b> <span data-role="codeTitle"></span> · KEIL A51 SOURCE</span>
+              <span><b class="board-badge" data-board="${this.letter}">${this.letter}</b> <span data-role="codeTitle"></span> · KEIL A51 SOURCE</span>
               <div class="panel-header-actions">
                 <span class="save-badge" data-role="saveBadge" data-i18n-title="tipSaveBadge" title="程式碼會自動儲存在此裝置的瀏覽器">已自動儲存</span>
                 <button data-role="btnDebugToggle" data-i18n-title="tipDebugToggle" title="顯示或隱藏暫存器、PC、記憶體等 Debug 面板">DEBUG: 隱藏</button>
@@ -3322,6 +3325,10 @@ class WiringEngine {
       this.previewCore = null;
       this.previewStartDot = null;
       this.previewEndDot = null;
+      this.hoverGroup = null;
+      this.hoverWireIndices = [];
+      this.hoverHighlightedPins = [];
+      this.hoverHighlightedRows = [];
       this.mouseClient = null;
       this.previewRaf = null;
 
@@ -3341,6 +3348,7 @@ class WiringEngine {
       });
       $('btnWireSwap').addEventListener('click', () => {
         this.cancelPending();
+        this.clearHover();
         const list = this.engine.serialize().map(w => ({ a: { ...w.a, b: 1 - w.a.b }, b: { ...w.b, b: 1 - w.b.b } }));
         this.engine.load(list);
         this.msgIsDefault = false;
@@ -3348,6 +3356,7 @@ class WiringEngine {
       });
       $('btnWireClear').addEventListener('click', () => {
         this.cancelPending();
+        this.clearHover();
         this.engine.clear();
         this.msgIsDefault = false;
         this.changed(tr('已清除所有接線', 'Cleared all wires'), 'ok');
@@ -3355,10 +3364,25 @@ class WiringEngine {
       this.list.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-del]');
         if (!btn) return;
+        this.clearHover();
         this.engine.remove(+btn.dataset.del);
         this.msgIsDefault = false;
         this.changed(tr('已移除接線', 'Wire removed'), 'ok');
       });
+      this.list.addEventListener('mouseover', (e) => {
+        if (this.pending || activeView !== 'hw') return;
+        const row = e.target.closest('.wire-row[data-wire-idx]');
+        if (!row) return;
+        const idx = +row.dataset.wireIdx;
+        if (this.hoverWireIndices.length === 1 && this.hoverWireIndices[0] === idx) return;
+        this.showHoverWires([idx]);
+      });
+      this.list.addEventListener('mouseleave', () => {
+        this.clearHover();
+      });
+      window.addEventListener('resize', () => {
+        if (this.hoverWireIndices.length && activeView === 'hw') this.redrawHoverSvg();
+      }, { passive: true });
 
       // Mouse-following preview wire while selecting target pin (throttled via rAF)
       document.addEventListener('mousemove', (e) => {
@@ -3455,13 +3479,140 @@ class WiringEngine {
         cancelAnimationFrame(this.previewRaf);
         this.previewRaf = null;
       }
-      this.svg.innerHTML = '';
+      if (this.previewGroup && this.previewGroup.parentNode) {
+        this.previewGroup.parentNode.removeChild(this.previewGroup);
+      }
       this.previewGroup = null;
       this.previewCasing = null;
       this.previewCore = null;
       this.previewStartDot = null;
       this.previewEndDot = null;
       this.hwStage.classList.remove('wiring-pending');
+    }
+
+    buildHoverCurve(p1, p2, fanIndex, total) {
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const dist = Math.hypot(dx, dy);
+      const fanShift = total > 1 ? (fanIndex - (total - 1) / 2) * 18 : 0;
+      const arch = Math.min(86, Math.max(28, dist * 0.17)) + fanShift;
+      const mx = (p1.x + p2.x) / 2;
+      const my = (p1.y + p2.y) / 2;
+      const cx = mx + (Math.abs(dx) < 40 ? (28 + fanShift * 0.5) : 0);
+      const cy = my - arch * 0.58;
+      const d = `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+      const bx = 0.25 * p1.x + 0.5 * cx + 0.25 * p2.x;
+      const by = 0.25 * p1.y + 0.5 * cy + 0.25 * p2.y;
+      return { d, bx, by };
+    }
+
+    pinHoverEnter(ep) {
+      if (this.pending || activeView !== 'hw') return;
+      const k = WiringEngine.key(ep);
+      const indices = [];
+      this.engine.wires.forEach((w, i) => {
+        if (WiringEngine.key(w.a) === k || WiringEngine.key(w.b) === k) indices.push(i);
+      });
+      if (!indices.length) {
+        this.clearHover();
+        return;
+      }
+      this.showHoverWires(indices);
+    }
+
+    pinHoverLeave() {
+      this.clearHover();
+    }
+
+    showHoverWires(indices) {
+      this.clearHover();
+      if (this.pending || activeView !== 'hw' || !indices.length) return;
+      const ws = this.engine.wires;
+      const valid = indices.filter(i => i >= 0 && i < ws.length);
+      if (!valid.length) return;
+      this.hoverWireIndices = valid;
+
+      for (const idx of valid) {
+        const w = ws[idx];
+        const rowEl = this.list.querySelector(`.wire-row[data-wire-idx="${idx}"]`);
+        if (rowEl) {
+          rowEl.classList.add('wire-hover-active');
+          this.hoverHighlightedRows.push(rowEl);
+        }
+        for (const ep of [w.a, w.b]) {
+          const b = boards[ep.b];
+          const pinEl = b && b.pinEls[ep.p] && b.pinEls[ep.p][ep.bit];
+          if (pinEl) {
+            pinEl.style.setProperty('--hl-color', w.color);
+            pinEl.classList.add('pin-hover-hl');
+            this.hoverHighlightedPins.push(pinEl);
+          }
+        }
+      }
+      this.redrawHoverSvg();
+    }
+
+    redrawHoverSvg() {
+      if (this.hoverGroup && this.hoverGroup.parentNode) {
+        this.hoverGroup.parentNode.removeChild(this.hoverGroup);
+      }
+      this.hoverGroup = null;
+      if (!this.hoverWireIndices.length || this.pending || activeView !== 'hw') return;
+
+      const ws = this.engine.wires;
+      const g = svgEl('g', { class: 'wire-hover-group' });
+      const total = this.hoverWireIndices.length;
+
+      this.hoverWireIndices.forEach((idx, fanIndex) => {
+        const w = ws[idx];
+        if (!w) return;
+        const p1 = this.getPinCenter(w.a);
+        const p2 = this.getPinCenter(w.b);
+        if (!p1 || !p2) return;
+        const { d, bx, by } = this.buildHoverCurve(p1, p2, fanIndex, total);
+
+        g.appendChild(svgEl('path', { class: 'wire-hover-halo', d, stroke: w.color }));
+        g.appendChild(svgEl('path', { class: 'wire-hover-casing', d }));
+        g.appendChild(svgEl('path', { class: 'wire-hover-core', d, stroke: w.color }));
+        g.appendChild(svgEl('circle', { class: 'wire-dot', cx: p1.x.toFixed(1), cy: p1.y.toFixed(1), r: '4.5', fill: w.color }));
+        g.appendChild(svgEl('circle', { class: 'wire-dot', cx: p2.x.toFixed(1), cy: p2.y.toFixed(1), r: '4.5', fill: w.color }));
+
+        const badgeBg = svgEl('circle', {
+          class: 'wire-hover-badge-bg',
+          cx: bx.toFixed(1),
+          cy: by.toFixed(1),
+          r: '9',
+          fill: w.color
+        });
+        const badgeTxt = svgEl('text', {
+          class: 'wire-hover-badge-text',
+          x: bx.toFixed(1),
+          y: by.toFixed(1)
+        });
+        badgeTxt.textContent = String(idx + 1);
+        g.appendChild(badgeBg);
+        g.appendChild(badgeTxt);
+      });
+
+      this.svg.appendChild(g);
+      this.hoverGroup = g;
+    }
+
+    clearHover() {
+      for (const el of this.hoverHighlightedPins) {
+        el.classList.remove('pin-hover-hl');
+        el.style.removeProperty('--hl-color');
+      }
+      this.hoverHighlightedPins = [];
+      for (const row of this.hoverHighlightedRows) {
+        row.classList.remove('wire-hover-active');
+      }
+      this.hoverHighlightedRows = [];
+      if (this.hoverGroup && this.hoverGroup.parentNode) {
+        this.hoverGroup.parentNode.removeChild(this.hoverGroup);
+      }
+      this.hoverGroup = null;
+      this.hoverWireIndices = [];
     }
 
     cancelPending(msg) {
@@ -3485,6 +3636,7 @@ class WiringEngine {
 
     pinClicked(e) {
       this.msgIsDefault = false;
+      this.clearHover();
       if (!this.pending) {
         this.pending = e;
         this.pendingColor = this.engine.nextColor();
@@ -3516,6 +3668,7 @@ class WiringEngine {
       this.pending = null;
       this.pendingColor = null;
       this.clearPreview();
+      this.clearHover();
       const n = this.engine.removeAtPin(e);
       this.changed(
         n
@@ -3540,6 +3693,7 @@ class WiringEngine {
     }
 
     changed(text, cls) {
+      this.clearHover();
       store.set('wires', this.engine.serialize());
       if (text) this.say(text, cls);
       this.renderList();
@@ -3552,6 +3706,7 @@ class WiringEngine {
     }
 
     renderList() {
+      this.clearHover();
       const ws = this.engine.wires;
       this.count.textContent = `${ws.length} WIRE${ws.length === 1 ? '' : 'S'}`;
       if (!ws.length) {
@@ -3561,7 +3716,7 @@ class WiringEngine {
       }
       const delTip = tr('移除這條線', 'Remove wire');
       this.list.innerHTML = ws.map((w, i) => `
-        <div class="wire-row">
+        <div class="wire-row" data-wire-idx="${i}" style="--wc:${w.color}">
           <span class="sw" style="background:${w.color}">${i + 1}</span>
           <span>${WiringEngine.label(w.a)} ↔ ${WiringEngine.label(w.b)}</span>
           <span class="lvl" data-lvl="${i}">-</span>
@@ -3580,6 +3735,7 @@ class WiringEngine {
         if (el.textContent !== txt) {
           el.textContent = txt;
           el.classList.toggle('h', lvl === 1);
+          el.classList.toggle('l', lvl === 0);
         }
       }
     }
@@ -3619,6 +3775,79 @@ class WiringEngine {
   function setStatus(text, mode) {
     stState.textContent = text;
     stateDot.className = 'state-dot' + (mode ? ' ' + mode : '');
+    if (statusPill) statusPill.className = 'status-pill' + (mode ? ' ' + mode : '');
+  }
+
+  // Prominent, auto-dismissing hint (used when RUN/STEP can't start)
+  let toastEl = null;
+  let toastTimer = null;
+  function showToast(text, type = 'warn', action = null) {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.className = 'sim-toast';
+      toastEl.setAttribute('role', 'alert');
+      toastEl.setAttribute('aria-live', 'assertive');
+      document.body.appendChild(toastEl);
+    }
+    toastEl.className = `sim-toast ${type}`;
+    toastEl.replaceChildren();
+    const icon = document.createElement('span');
+    icon.className = 'st-icon';
+    icon.textContent = type === 'error' ? '!' : 'i';
+    const msg = document.createElement('span');
+    msg.className = 'st-msg';
+    msg.textContent = text;
+    toastEl.append(icon, msg);
+    if (action) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'st-action';
+      btn.textContent = action.label;
+      btn.addEventListener('click', () => { hideToast(); action.fn(); });
+      toastEl.appendChild(btn);
+    }
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'st-close';
+    close.setAttribute('aria-label', tr('關閉', 'Close'));
+    close.textContent = '✕';
+    close.addEventListener('click', hideToast);
+    toastEl.appendChild(close);
+    void toastEl.offsetWidth;
+    const topbar = document.querySelector('.topbar');
+    const tabs = document.querySelector('.view-tabs');
+    const anchor = (tabs || topbar);
+    toastEl.style.top = anchor ? `${Math.round(anchor.getBoundingClientRect().bottom + 10)}px` : '';
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 5200);
+  }
+  function hideToast() {
+    clearTimeout(toastTimer);
+    if (toastEl) toastEl.classList.remove('show');
+  }
+  function flashStatus() {
+    if (!statusPill) return;
+    statusPill.classList.remove('flash');
+    void statusPill.offsetWidth;
+    statusPill.classList.add('flash');
+  }
+  function warnCannotStart(verb = 'RUN') {
+    const bad = boards.find(b => b.errorLines.size);
+    if (bad) {
+      showToast(
+        tr(`BOARD ${bad.letter} 組譯失敗，請先修正紅色標示的錯誤行再執行。`, `BOARD ${bad.letter} failed to assemble — fix the highlighted lines first.`),
+        'error'
+      );
+    } else {
+      setStatus('NO PROGRAM', 'warn');
+      showToast(
+        tr(`還沒有程式可以執行：請先到 BOARD A / B 程式碼分頁貼上或開啟 .ASM，再按 ${verb}。`, `No program to run yet: paste or open an .ASM file in the BOARD A / B code tab, then press ${verb}.`),
+        'warn',
+        { label: tr('前往 BOARD A 程式碼', 'Go to BOARD A code'), fn: () => { switchView('A'); boards[0].codeInput.focus(); } }
+      );
+    }
+    flashStatus();
   }
 
   function renderStatus() {
@@ -3696,11 +3925,13 @@ class WiringEngine {
 
   function startRun() {
     if (!ensureAssembled()) {
-      if (!activeBoards().length && !boards.some(b => b.errorLines.size)) setStatus('NO PROGRAM', '');
+      warnCannotStart();
       return;
     }
+    hideToast();
     running = true;
     btnRun.textContent = 'PAUSE';
+    btnRun.classList.add('is-running');
     setStatus('RUNNING', 'running');
     for (const b of boards) b.updateGutter();
     trackEvent('sim_run', { board: 'dual', wire_count: wiring.wires.length });
@@ -3721,7 +3952,10 @@ class WiringEngine {
       }
     }
     btnRun.textContent = 'RUN';
-    if (statusText && (wasRunning || statusText !== 'PAUSED')) setStatus(statusText, '');
+    btnRun.classList.remove('is-running');
+    if (statusText && (wasRunning || statusText !== 'PAUSED')) {
+      setStatus(statusText, statusText === 'PAUSED' ? 'paused' : '');
+    }
     renderAll(true);
   }
 
@@ -3774,9 +4008,9 @@ class WiringEngine {
 
   function doStep() {
     if (running) stopRun();
-    if (!ensureAssembled()) return;
+    if (!ensureAssembled()) { warnCannotStart('STEP'); return; }
     const b = stepOnce();
-    setStatus(`STEP ${b.letter}`, '');
+    setStatus(`STEP ${b.letter}`, 'step');
     renderAll(true);
   }
 
@@ -3794,6 +4028,7 @@ class WiringEngine {
     document.querySelectorAll('.view').forEach(el => el.classList.toggle('active', el.id === 'view-' + v));
     if (v !== 'hw') {
       wireUI.cancelPending();
+      wireUI.clearHover();
       const b = boards.find(x => x.letter === v);
       if (b) {
         b.renderInspector(true);

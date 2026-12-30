@@ -1704,6 +1704,7 @@ class CPU8051 {
   const btnLoadFile = document.getElementById('btnLoadFile');
   const fileInput = document.getElementById('fileInput');
 
+  const statusPill = document.getElementById('statusPill');
   const stateDot = document.getElementById('stateDot');
   const stState = document.getElementById('stState');
   const stPC = document.getElementById('stPC');
@@ -2320,6 +2321,75 @@ class CPU8051 {
   function setStatus(text, mode) {
     stState.textContent = text;
     stateDot.className = 'state-dot' + (mode ? ' ' + mode : '');
+    if (statusPill) statusPill.className = 'status-pill' + (mode ? ' ' + mode : '');
+  }
+
+  let toastEl = null;
+  let toastTimer = null;
+  function showToast(text, type = 'warn', action = null) {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.className = 'sim-toast';
+      toastEl.setAttribute('role', 'alert');
+      toastEl.setAttribute('aria-live', 'assertive');
+      document.body.appendChild(toastEl);
+    }
+    toastEl.className = `sim-toast ${type}`;
+    toastEl.replaceChildren();
+    const icon = document.createElement('span');
+    icon.className = 'st-icon';
+    icon.textContent = type === 'error' ? '!' : 'i';
+    const msg = document.createElement('span');
+    msg.className = 'st-msg';
+    msg.textContent = text;
+    toastEl.append(icon, msg);
+    if (action) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'st-action';
+      btn.textContent = action.label;
+      btn.addEventListener('click', () => { hideToast(); action.fn(); });
+      toastEl.appendChild(btn);
+    }
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'st-close';
+    close.setAttribute('aria-label', tr('關閉', 'Close'));
+    close.textContent = '✕';
+    close.addEventListener('click', hideToast);
+    toastEl.appendChild(close);
+    void toastEl.offsetWidth;
+    const topbar = document.querySelector('.topbar');
+    toastEl.style.top = topbar ? `${Math.round(topbar.getBoundingClientRect().bottom + 10)}px` : '';
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 5200);
+  }
+  function hideToast() {
+    clearTimeout(toastTimer);
+    if (toastEl) toastEl.classList.remove('show');
+  }
+  function flashStatus() {
+    if (!statusPill) return;
+    statusPill.classList.remove('flash');
+    void statusPill.offsetWidth;
+    statusPill.classList.add('flash');
+  }
+  function warnCannotStart(verb = 'RUN') {
+    if (!codeInput.value.trim()) {
+      setStatus('NO PROGRAM', 'warn');
+      showToast(
+        tr(`還沒有程式可以執行：請先在左側編輯區貼上或開啟 .ASM，再按 ${verb}。`, `No program to run yet: paste or open an .ASM file in the editor first, then press ${verb}.`),
+        'warn',
+        { label: tr('聚焦編輯區', 'Focus Editor'), fn: () => codeInput.focus() }
+      );
+    } else {
+      showToast(
+        tr('組譯失敗，請先修正紅色標示的錯誤行再執行。', 'Assembly failed — fix the highlighted error lines first.'),
+        'error'
+      );
+    }
+    flashStatus();
   }
 
   function trackEvent(name, params) {
@@ -2357,11 +2427,20 @@ class CPU8051 {
   }
 
   function startRun() {
-    if (!assembled) {
-      if (!doAssemble()) return;
+    if (!codeInput.value.trim()) {
+      warnCannotStart('RUN');
+      return;
     }
+    if (!assembled) {
+      if (!doAssemble()) {
+        warnCannotStart('RUN');
+        return;
+      }
+    }
+    hideToast();
     running = true;
     btnRun.textContent = 'PAUSE';
+    btnRun.classList.add('is-running');
     setStatus('RUNNING', 'running');
     updateGutter();
     trackEvent('sim_run', { board: 'single' });
@@ -2370,13 +2449,17 @@ class CPU8051 {
   }
 
   function stopRun(statusText = 'PAUSED') {
+    const wasRunning = running;
     running = false;
     if (rafId !== null) {
       cancelAnimationFrame(rafId);
       rafId = null;
     }
     btnRun.textContent = 'RUN';
-    if (assembled) setStatus(statusText, '');
+    btnRun.classList.remove('is-running');
+    if (assembled && (wasRunning || statusText !== 'PAUSED')) {
+      setStatus(statusText, statusText === 'PAUSED' ? 'paused' : '');
+    }
     renderAll(true);
   }
 
@@ -2417,11 +2500,19 @@ class CPU8051 {
 
   function doStep() {
     if (running) stopRun();
-    if (!assembled) {
-      if (!doAssemble()) return;
+    if (!codeInput.value.trim()) {
+      warnCannotStart('STEP');
+      return;
     }
+    if (!assembled) {
+      if (!doAssemble()) {
+        warnCannotStart('STEP');
+        return;
+      }
+    }
+    hideToast();
     cpu.step();
-    setStatus('STEP', '');
+    setStatus('STEP', 'step');
     renderAll(true);
   }
 
