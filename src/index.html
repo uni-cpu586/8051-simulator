@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.clarity.ms https://scripts.clarity.ms; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com https://*.clarity.ms https://c.bing.com; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.clarity.ms https://c.bing.com https://api.web3forms.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self' https://api.web3forms.com">
+<title>MPC82G516 / 8051 Board Simulator</title>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LBJ2D6CDC0"></script>
+<script defer src="assets/analytics-single.js"></script>
+<link rel="stylesheet" href="assets/single.css">
+</head>
+<body>
+<div class="app">
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <h1>MPC82G516 / 8051 SIMULATOR</h1>
+      <span class="sub">P0:7-SEG · P4:SCAN(0E8H) · P1:LED · P2/P3:KEYS · ACTIVE-LOW · BIT0=LEFT</span>
+      <nav class="mode-switch" data-i18n-aria="modeSwitchAria" aria-label="模擬模式切換">
+        <span class="ms-active" aria-current="page" data-i18n="modeSingle">單板</span>
+        <a href="dual.html?switch=1" id="linkDualMode" data-i18n="modeDual" data-i18n-title="modeDualTitle" title="切換到雙板互連模擬器">雙板</a>
+      </nav>
+    </div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <button id="btnAssemble" data-i18n-title="tipAssemble" title="組譯程式碼 (Ctrl+Enter)">ASSEMBLE</button>
+        <button id="btnRun" class="primary" data-i18n-title="tipRun" title="執行 / 暫停">RUN</button>
+        <button id="btnStep" data-i18n-title="tipStep" title="單步執行 (F10)">STEP</button>
+        <button id="btnReset" data-i18n-title="tipReset" title="重置 MCU 與計時器">RESET</button>
+      </div>
+      <div class="ctrl-group">
+        <select id="selClock" data-i18n-title="tipClock" title="震盪頻率 (12T 模式)">
+          <option value="12000000" selected>12.000 MHz</option>
+          <option value="11059200">11.0592 MHz</option>
+          <option value="16000000">16.000 MHz</option>
+          <option value="24000000">24.000 MHz</option>
+        </select>
+        <select id="selSpeed" data-i18n-title="tipSpeed" title="模擬速度倍率">
+          <option value="0.05">0.05x</option>
+          <option value="0.1">0.1x</option>
+          <option value="0.25">0.25x</option>
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1x (Real)</option>
+          <option value="2">2x</option>
+          <option value="5">5x</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <button id="btnTheme" data-i18n-title="tipTheme" title="切換 LED 與七段顯示器發光色">LED: RED</button>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="status-strip">
+        <span><i id="stateDot" class="state-dot"></i><strong id="stState">READY</strong></span>
+        <span>PC: <strong id="stPC">0000H</strong></span>
+        <span>CYCLES: <strong id="stCycles">0</strong></span>
+        <span>TIME: <strong id="stTime">0.00 ms</strong></span>
+      </div>
+      <div class="lang-menu-wrap" id="langWrap">
+        <button type="button" id="btnLang" class="lang-trigger" aria-haspopup="menu" aria-expanded="false" data-i18n-aria="langAria" aria-label="語言">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>
+          </svg>
+          <span id="langCurrentLabel">繁體中文</span>
+        </button>
+        <div class="lang-dropdown" id="langDropdown" role="menu">
+          <button type="button" class="lang-opt active" data-lang="zh-TW" role="menuitem"><span>繁體中文</span><span class="lang-chk">✓</span></button>
+          <button type="button" class="lang-opt" data-lang="en" role="menuitem"><span>English</span><span class="lang-chk">✓</span></button>
+        </div>
+      </div>
+      <button type="button" id="btnGuide" class="guide-trigger" data-i18n-title="tipGuide" title="板子操作與使用說明">
+        <span class="ic-badge" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="6" width="12" height="12" rx="1.5"/>
+            <path d="M9 1v5M15 1v5M9 18v5M15 18v5M1 9h5M1 15h5M18 9h5M18 15h5"/>
+            <circle cx="9.5" cy="9.5" r="1" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <span data-i18n="btnGuideLabel">使用說明</span>
+        <span class="q-pill">?</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- WORKSPACE -->
+  <main class="workspace">
+    <!-- LEFT: KEIL A51 EDITOR -->
+    <section class="panel editor-panel">
+      <div class="panel-header">
+        <span>KEIL A51 SOURCE</span>
+        <div class="panel-header-actions">
+          <span class="save-badge" id="saveBadge" data-i18n-title="tipSaveBadge" title="程式碼會自動儲存在此裝置的瀏覽器">自動儲存就緒</span>
+          <button id="btnDebugToggle" data-i18n-title="tipDebugToggle" title="顯示或隱藏暫存器、PC、記憶體等 Debug 面板">DEBUG: 隱藏</button>
+          <button id="btnLoadFile">OPEN .ASM/.TXT</button>
+          <button id="btnClearCode" data-i18n="btnClearCode" data-i18n-title="tipClearCode" title="清空目前程式碼">清空</button>
+          <input type="file" id="fileInput" accept=".asm,.a51,.txt,.inc" style="display:none">
+        </div>
+      </div>
+      <div class="editor-wrap">
+        <div id="gutter" class="gutter"></div>
+        <div class="code-scroller">
+          <div id="pcBar" class="pc-highlight-bar"></div>
+          <textarea id="codeInput" data-i18n-placeholder="codePh" placeholder="在此貼上 Keil A51 程式碼..." spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        </div>
+      </div>
+      <div id="consoleBox" class="console-box"></div>
+    </section>
+
+    <!-- RIGHT: HARDWARE BOARD + INSPECTOR -->
+    <section class="right-col">
+      <!-- HARDWARE BOARD -->
+      <div class="panel hw-board-panel">
+        <div class="panel-header">
+          <span>MPC82G516 HARDWARE BOARD</span>
+          <span class="hw-port-readout" style="color:var(--ink-muted)">0 = ON / ACTIVE &nbsp;|&nbsp; BIT0 = LEFT</span>
+        </div>
+        <div class="board-body">
+          <!-- 4x 7-SEGMENT DISPLAY -->
+          <div class="hw-module">
+            <div class="hw-module-head">
+              <span class="title">4-DIGIT 7-SEGMENT DISPLAY (COMMON ANODE)</span>
+              <span class="hw-port-readout" id="segPortReadout">P0=FFH (11111111B) | P4=FFH (11111111B)</span>
+            </div>
+            <div class="seg-rack" id="segRack"></div>
+          </div>
+
+          <!-- 8 LEDs -->
+          <div class="hw-module">
+            <div class="hw-module-head">
+              <span class="title">8x LED ARRAY (P1.0 LEFT &rarr; P1.7 RIGHT)</span>
+              <span class="hw-port-readout" id="ledPortReadout">P1=FFH (11111111B)</span>
+            </div>
+            <div class="led-bar" id="ledBar"></div>
+          </div>
+
+          <!-- 16 BUTTONS (P2 + P3) -->
+          <div class="hw-module">
+            <div class="hw-module-head">
+              <span class="title">16-KEY INPUT (P2 &amp; P3, PRESS = 0)</span>
+              <div class="keypad-controls">
+                <button id="btnKeyMode" class="hw-btn-mini" data-i18n-title="tipKeyMode" title="切換直連 16 鍵 (P2+P3) 或 P2 4x4 矩陣模式">MODE: DIRECT (P2+P3)</button>
+                <button id="btnBounce" class="hw-btn-mini" data-i18n-title="tipBounce" title="開啟後按鍵按下/放開會產生約 10ms 機械彈跳雜訊">BOUNCE: OFF</button>
+                <button id="btnReleaseAll" class="hw-btn-mini" data-i18n-title="tipRelease" title="放開所有鎖定的按鍵">RELEASE ALL</button>
+              </div>
+            </div>
+            <div id="keypadGrid" class="keypad-grid"></div>
+            <div class="keypad-hint">
+              <span id="keyPortReadout">P2=FFH (11111111B) | P3=FFH (11111111B)</span>
+              <span data-i18n="keypadHintRight">左鍵點擊=瞬時按下 · 右鍵或 Shift+點擊=鎖定按住 · 快捷鍵 1-8 / Q-I</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DEBUGGER / INSPECTOR -->
+      <div class="panel debug-panel" id="debugPanel">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="tabRegs">REGISTERS &amp; TIMERS</button>
+          <button class="tab-btn" data-tab="tabRam">RAM &amp; WATCH</button>
+          <button class="tab-btn" data-tab="tabDisasm">ROM / DISASM</button>
+        </div>
+        <div class="tab-body">
+          <div id="tabRegs" class="tab-pane active">
+            <div class="sec-label" style="margin-top:0">CORE &amp; PORTS</div>
+            <div class="reg-grid" id="coreRegsGrid"></div>
+            <div class="sec-label">PSW FLAGS &amp; INTERRUPTS (IE / TCON)</div>
+            <div class="flags-row" id="flagsRow"></div>
+            <div class="sec-label">WORKING REGISTERS (BANK <span id="bankNum">0</span>)</div>
+            <div class="reg-grid" id="bankRegsGrid"></div>
+            <div class="sec-label">TIMERS &amp; SFRs</div>
+            <div class="reg-grid" id="timerRegsGrid"></div>
+          </div>
+
+          <div id="tabRam" class="tab-pane">
+            <div class="sec-label" style="margin-top:0">EQU SYMBOL WATCH (00H–7FH)</div>
+            <table class="watch-table" id="watchTable">
+              <thead><tr><th>SYMBOL</th><th>ADDR</th><th>HEX</th><th>DEC</th><th>BIN</th></tr></thead>
+              <tbody id="watchTbody"></tbody>
+            </table>
+            <div class="sec-label">INTERNAL RAM (00H–7FH) · DARK CELL = SP</div>
+            <table class="ram-table" id="ramTable"></table>
+          </div>
+
+          <div id="tabDisasm" class="tab-pane">
+            <div class="disasm-list" id="disasmList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- COMPACT FOOTER -->
+  <footer class="site-footer">
+    <div class="sf-left">
+      <span data-i18n="footerCopy">© 2026 8051 / MPC82G516 Simulator · 個人製作教學練習工具（非官方）</span>
+    </div>
+    <div class="sf-right">
+      <button type="button" class="sf-btn" id="btnFooterGuide" data-i18n="footerGuide">使用說明</button>
+      <button type="button" class="sf-btn" id="btnFooterPrivacy" data-i18n="footerPrivacy">隱私與說明</button>
+      <button type="button" class="sf-btn" id="btnFooterContact" data-i18n="footerContact">匿名聯絡作者</button>
+      <span class="sf-ver">v2.0</span>
+    </div>
+  </footer>
+</div>
+
+<!-- FIRST-VISIT MODE SELECTION MODAL -->
+<div class="modal-backdrop" id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle">
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <h2 class="modal-title" id="welcomeModalTitle">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" rx="1.5"/>
+          <path d="M9 1v5M15 1v5M9 18v5M15 18v5M1 9h5M1 15h5M18 9h5M18 15h5"/>
+        </svg>
+        <span data-i18n="welcomeTitle">歡迎使用 8051 / MPC82G516 模擬器</span>
+      </h2>
+      <button type="button" class="modal-close" data-close-modal="welcomeModal" data-i18n-aria="closeAria" aria-label="關閉">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="welcome-intro" data-i18n="welcomeIntro">請選擇這次要使用的模擬環境（之後隨時都能從左上角「單板 / 雙板」切換）：</p>
+      <div class="mode-cards">
+        <button type="button" class="mode-card" id="btnChooseSingle">
+          <span class="mc-tag">SINGLE BOARD</span>
+          <span class="mc-title" data-i18n="mcSingleTitle">單板模擬器</span>
+          <span class="mc-desc" data-i18n="mcSingleDesc">單顆 MPC82G516 開發板，程式碼、七段顯示器、LED、16 鍵與 Debug 面板同頁操作，適合日常語法與周邊練習。</span>
+          <span class="mc-cta" data-i18n="mcSingleCta">進入單板模擬 →</span>
+        </button>
+        <button type="button" class="mode-card" id="btnChooseDual">
+          <span class="mc-tag">DUAL BOARD</span>
+          <span class="mc-title" data-i18n="mcDualTitle">雙板互連模擬器</span>
+          <span class="mc-desc" data-i18n="mcDualDesc">兩塊 8051 同步運行，支援視覺化接腳導引線互連，適合測試 Counter 計數、外部中斷與 UART 雙機通訊。</span>
+          <span class="mc-cta" data-i18n="mcDualCta">進入雙板模擬 →</span>
+        </button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <label class="welcome-remember">
+        <input type="checkbox" id="chkRememberMode" checked>
+        <span data-i18n="welcomeRemember">記住我的選擇（下次進站自動進入）</span>
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- GUIDE MODAL -->
+<div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+  <div class="modal-dialog">
+    <div class="modal-head">
+      <h2 class="modal-title" id="guideModalTitle">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" rx="1.5"/>
+          <path d="M9 1v5M15 1v5M9 18v5M15 18v5M1 9h5M1 15h5M18 9h5M18 15h5"/>
+        </svg>
+        <span data-i18n="guideTitle">8051 單板模擬器使用說明</span>
+      </h2>
+      <button type="button" class="modal-close" data-close-modal="guideModal" data-i18n-aria="closeAria" aria-label="關閉">✕</button>
+    </div>
+    <div class="modal-tabs" role="tablist">
+      <button type="button" class="modal-tab active" data-gtab="start" data-i18n="gtabStart">快速上手</button>
+      <button type="button" class="modal-tab" data-gtab="hw" data-i18n="gtabHw">硬體與按鍵</button>
+      <button type="button" class="modal-tab" data-gtab="debug" data-i18n="gtabDebug">Debug 與快捷鍵</button>
+      <button type="button" class="modal-tab" data-gtab="privacy" data-i18n="gtabPrivacy">關於與隱私</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-pane active" data-gpane="start" data-i18n-html="gpaneStartHtml">
+        <ol class="guide-steps">
+          <li><b>撰寫或載入程式</b>：在左側編輯器貼上 Keil A51 組合語言，或按 <code>OPEN .ASM/.TXT</code> 開啟檔案。程式碼會自動儲存在目前裝置瀏覽器中。</li>
+          <li><b>組譯程式碼</b>：按上方 <code>ASSEMBLE</code>（或 <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span>），下方主控台會顯示組譯結果與錯誤行號。</li>
+          <li><b>執行與觀察硬體</b>：按 <code>RUN</code> 開始即時模擬，或按 <code>STEP</code>（<span class="kbd">F10</span>）逐行單步執行。</li>
+          <li><b>切換雙板互連</b>：需要測試兩塊板子接線、Counter 或 UART 通訊時，點擊左上角 <b>雙板</b> 即可切換。</li>
+        </ol>
+      </div>
+      <div class="modal-pane" data-gpane="hw" data-i18n-html="gpaneHwHtml">
+        <div class="guide-card">
+          <b>板載周邊（低態動作 0 = ON，BIT0 = 左）</b><br>
+          • <b>4-DIGIT 7-SEG</b>：P0 控制七段段碼，P4 (0E8H) 控制掃描位數。<br>
+          • <b>8x LED</b>：對應 P1.0（左）至 P1.7（右），右上角可切換紅光 / 單色。<br>
+          • <b>16-KEY</b>：支援直連（P2 + P3）與 4×4 矩陣（P2）模式，並可開啟機械彈跳（~10ms）。
+        </div>
+        <div class="guide-card">
+          <b>按鍵操作技巧</b><br>
+          • <b>左鍵</b>：瞬時按下；<b>右鍵或 Shift+點擊</b>：鎖定按住（按 <code>RELEASE ALL</code> 一鍵放開）。<br>
+          • 游標不在編輯器時，可用鍵盤 <span class="kbd">1</span>–<span class="kbd">8</span> 與 <span class="kbd">Q</span>–<span class="kbd">I</span> 觸發 16 個按鍵。
+        </div>
+      </div>
+      <div class="modal-pane" data-gpane="debug" data-i18n-html="gpaneDebugHtml">
+        <div class="guide-card">
+          <b>可收合 Debug 面板</b><br>
+          點擊編輯器右上角 <code>DEBUG: 顯示 / 隱藏</code>，即可在需要時展開或收合右下方的暫存器、PC、旗標、RAM 與反組譯檢視區（預設隱藏）。設定會自動記憶。
+        </div>
+        <div class="guide-card">
+          <b>常用操作與快捷鍵</b><br>
+          • <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span>：組譯程式碼。<br>
+          • <span class="kbd">F10</span>：單步執行下一個指令。<br>
+          • <span class="kbd">Esc</span>：關閉目前開啟的彈窗。<br>
+          • <b>設定斷點</b>：點擊左側行號列即可切換紅點斷點。
+        </div>
+      </div>
+      <div class="modal-pane" data-gpane="privacy" data-i18n-html="gpanePrivacyHtml">
+        <div class="guide-card">
+          <b>非官方教學與練習工具</b><br>
+          本網站為個人製作之 8051 / MPC82G516 網頁模擬器，僅供學習與實作練習使用；MPC82G516、Keil A51 等相關名稱與規格之權利歸原權利人所有。
+        </div>
+        <div class="guide-card">
+          <b>資料儲存與匿名分析</b><br>
+          • 你撰寫的程式碼與介面偏好僅儲存在本機瀏覽器的 <code>localStorage</code>，不會上傳至任何伺服器。<br>
+          • 本站使用 Google Analytics 4 與 Microsoft Clarity 收集匿名操作統計以改善體驗；匿名聯絡表單已啟用隱私遮罩，不會錄下你的輸入內容。
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="btnGuideToContact" data-i18n="guideToContact">遇到問題？匿名聯絡作者</button>
+      <button type="button" class="primary" data-close-modal="guideModal" data-i18n="guideGotIt">我知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- ANONYMOUS CONTACT MODAL -->
+<div class="modal-backdrop" id="contactModal" role="dialog" aria-modal="true" aria-labelledby="contactModalTitle">
+  <div class="modal-dialog narrow">
+    <div class="modal-head">
+      <h2 class="modal-title" id="contactModalTitle" data-i18n="contactTitle">匿名聯絡作者 / 回饋意見</h2>
+      <button type="button" class="modal-close" data-close-modal="contactModal" data-i18n-aria="closeAria" aria-label="關閉">✕</button>
+    </div>
+    <div class="modal-body">
+      <form class="cf-form" id="contactForm" data-clarity-mask="true">
+        <p class="cf-note" data-i18n="cfNote">無需登入、完全匿名；送出後會直接轉達給網站維護者。</p>
+        <input type="checkbox" name="botcheck" id="cfBotcheck" tabindex="-1" autocomplete="off" style="display:none">
+        <div class="cf-field">
+          <label for="cfCategory" data-i18n="cfCatLabel">回饋類型</label>
+          <select id="cfCategory" name="category" data-clarity-mask="true">
+            <option value="問題回報 (Bug)" data-i18n="cfCatBug">問題回報 (Bug)</option>
+            <option value="功能建議" data-i18n="cfCatFeat">功能建議</option>
+            <option value="使用疑問" data-i18n="cfCatQ">使用疑問</option>
+            <option value="其他" data-i18n="cfCatOther">其他</option>
+          </select>
+        </div>
+        <div class="cf-field">
+          <label for="cfMessage" data-i18n="cfMsgLabel">訊息內容 *</label>
+          <textarea id="cfMessage" name="message" required maxlength="2000" data-i18n-placeholder="cfMsgPh" placeholder="請描述遇到的狀況、建議或想法…" data-clarity-mask="true"></textarea>
+        </div>
+        <div class="cf-field">
+          <label for="cfReply" data-i18n="cfReplyLabel">聯絡方式（選填，留空即完全匿名）</label>
+          <input type="text" id="cfReply" name="reply_to" maxlength="120" data-i18n-placeholder="cfReplyPh" placeholder="若希望收到回覆可留信箱或稱呼，可不填" data-clarity-mask="true">
+        </div>
+        <div class="cf-status" id="cfStatus" role="status" aria-live="polite"></div>
+        <div class="cf-actions">
+          <button type="button" data-close-modal="contactModal" data-i18n="cfCancel">取消</button>
+          <button type="submit" class="primary" id="cfSubmit" data-i18n="cfSubmit">匿名送出</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<script defer src="assets/single.js"></script>
+</body>
+</html>
