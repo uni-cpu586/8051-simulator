@@ -26,6 +26,9 @@ const I18N_SINGLE = {
     tipClock: '震盪頻率 (12T 模式)',
     tipSpeed: '模擬速度倍率',
     tipTheme: '切換 LED 與七段顯示器發光色',
+    tipHwSettings: '模擬速度與顯示設定',
+    lblSimSpeed: '模擬速度',
+    lblLedTheme: 'LED / 七段發光色',
     langAria: '切換語言',
     tipGuide: '板子操作與使用說明',
     btnGuideLabel: '使用說明',
@@ -127,6 +130,9 @@ const I18N_SINGLE = {
     tipClock: 'Oscillator frequency (12T mode)',
     tipSpeed: 'Simulation speed multiplier',
     tipTheme: 'Toggle LED & 7-segment display color',
+    tipHwSettings: 'Simulation speed & LED display settings',
+    lblSimSpeed: 'Sim Speed',
+    lblLedTheme: 'LED / 7-Seg Color',
     langAria: 'Switch Language',
     tipGuide: 'Board operation & user guide',
     btnGuideLabel: 'Guide',
@@ -1937,6 +1943,13 @@ class CPU8051 {
         document.getElementById('btnLang').setAttribute('aria-expanded', 'false');
         return;
       }
+      const hws = document.getElementById('hwSettingsPopover');
+      if (hws && hws.classList.contains('open')) {
+        hws.classList.remove('open');
+        const btnHws = document.getElementById('btnHwSettings');
+        if (btnHws) btnHws.setAttribute('aria-expanded', 'false');
+        return;
+      }
       const openModals = document.querySelectorAll('.modal-backdrop.open');
       if (openModals.length) {
         openModals.forEach(m => m.classList.remove('open'));
@@ -2192,9 +2205,9 @@ class CPU8051 {
     const fosc = parseInt(selClock.value, 10);
     const ms = (cpu.cycles * 12 / fosc) * 1000;
 
-    stPC.textContent = `${hex4(cpu.pc)}H`;
-    stCycles.textContent = cpu.cycles.toLocaleString();
-    stTime.textContent = `${ms.toFixed(2)} ms`;
+    if (stPC) stPC.textContent = `${hex4(cpu.pc)}H`;
+    if (stCycles) stCycles.textContent = cpu.cycles.toLocaleString();
+    if (stTime) stTime.textContent = ms >= 10000 ? `${(ms / 1000).toFixed(2)} s` : `${ms.toFixed(2)} ms`;
 
     const dptr = (cpu.sfr[cpu.DPH] << 8) | cpu.sfr[cpu.DPL];
     const p2 = cpu.getPortPins(cpu.P2);
@@ -2795,7 +2808,7 @@ class CPU8051 {
     const dict = I18N_SINGLE[simLang];
     document.documentElement.lang = simLang === 'en' ? 'en' : 'zh-Hant';
     document.title = dict.docTitle;
-    langCurrentLabel.textContent = simLang === 'en' ? 'English' : '繁體中文';
+    langCurrentLabel.textContent = simLang === 'en' ? 'EN' : '中文';
     langDropdown.querySelectorAll('.lang-opt').forEach(opt => {
       opt.classList.toggle('active', opt.dataset.lang === simLang);
     });
@@ -2827,8 +2840,25 @@ class CPU8051 {
     renderInspector(true);
   }
 
+  const btnHwSettings = document.getElementById('btnHwSettings');
+  const hwSettingsPopover = document.getElementById('hwSettingsPopover');
+  function closeHwSettings() {
+    if (!hwSettingsPopover || !btnHwSettings) return;
+    hwSettingsPopover.classList.remove('open');
+    btnHwSettings.setAttribute('aria-expanded', 'false');
+  }
+  if (btnHwSettings && hwSettingsPopover) {
+    btnHwSettings.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeLangMenu();
+      const open = hwSettingsPopover.classList.toggle('open');
+      btnHwSettings.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+
   btnLang.addEventListener('click', (e) => {
     e.stopPropagation();
+    closeHwSettings();
     const open = langDropdown.classList.toggle('open');
     btnLang.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
@@ -2840,6 +2870,7 @@ class CPU8051 {
   });
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#langWrap')) closeLangMenu();
+    if (!e.target.closest('#hwSettingsWrap')) closeHwSettings();
   });
 
   /* --- Initial Boot --- */
@@ -2871,4 +2902,7 @@ class CPU8051 {
   } else {
     codeInput.focus();
   }
+
+  // Expose for debugging / automated tests
+  window.singleSim = { cpu, doAssemble, startRun, stopRun, doStep, doReset };
 })();
