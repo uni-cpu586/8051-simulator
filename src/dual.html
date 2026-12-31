@@ -15,79 +15,96 @@
   <!-- TOP BAR -->
   <header class="topbar">
     <div class="brand">
-      <h1>DUAL 8051 BOARD SIMULATOR</h1>
-      <span class="sub">2 × MPC82G516 · PIN-TO-PIN WIRING · COUNTER · UART</span>
+      <h1>DUAL 8051</h1>
       <nav class="mode-switch" data-i18n-aria="modeSwitchAria" aria-label="模擬模式切換">
         <a href="index.html?switch=1" id="linkSingleMode" data-i18n="modeSingle" data-i18n-title="modeSingleTitle" title="切換到單板模擬器">單板</a>
         <span class="ms-active" aria-current="page" data-i18n="modeDual">雙板</span>
       </nav>
     </div>
     <div class="controls">
-      <div class="ctrl-group">
+      <div class="ctrl-group ctrl-exec">
         <button id="btnAssembleAll" class="btn-asm" data-i18n-title="tipAssembleAll" title="組譯兩塊板子的程式並同時重置 (Ctrl+Enter)">ASSEMBLE ALL</button>
         <button id="btnRun" class="primary btn-run" data-i18n-title="tipRun" title="兩塊板子同時執行 / 暫停">RUN</button>
         <button id="btnStep" class="btn-step" data-i18n-title="tipStep" title="單步執行 (F10)：執行時脈落後的那塊板子的一個指令">STEP</button>
         <button id="btnReset" class="btn-reset" data-i18n-title="tipReset" title="同時重置兩塊板子">RESET</button>
       </div>
-      <div class="ctrl-group">
-        <select id="selClock" data-i18n-title="tipClock" title="兩塊板子共用的震盪頻率 (12T 模式)">
+      <div class="ctrl-group ctrl-hw">
+        <select id="selClock" class="ctrl-subtle" data-i18n-title="tipClock" title="兩塊板子共用的震盪頻率 (12T 模式)">
           <option value="12000000" selected>12.000 MHz</option>
           <option value="11059200">11.0592 MHz</option>
           <option value="16000000">16.000 MHz</option>
           <option value="24000000">24.000 MHz</option>
         </select>
-        <select id="selSpeed" data-i18n-title="tipSpeed" title="模擬速度倍率">
-          <option value="0.05">0.05x</option>
-          <option value="0.1">0.1x</option>
-          <option value="0.25">0.25x</option>
-          <option value="0.5">0.5x</option>
-          <option value="1" selected>1x (Real)</option>
-          <option value="2">2x</option>
-        </select>
-      </div>
-      <div class="ctrl-group">
-        <button id="btnTimerMode" data-i18n-title="tipTimerMode" title="IDEAL: 消除計時器中斷重載延遲（較精準）｜REAL: 模擬真實硬體 ISR 重載延遲">TIMER: IDEAL</button>
-        <button id="btnTheme" data-i18n-title="tipTheme" title="切換 LED 與七段顯示器發光色">LED: RED</button>
+        <div class="hw-settings-wrap" id="hwSettingsWrap">
+          <button type="button" id="btnHwSettings" class="ctrl-subtle hw-settings-trigger" aria-haspopup="dialog" aria-expanded="false" data-i18n-title="tipHwSettings" title="模擬速度、計時器與顯示設定">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            <span class="hw-set-dot" aria-hidden="true"></span>
+          </button>
+          <div class="hw-settings-popover" id="hwSettingsPopover" role="dialog" aria-label="Hardware Settings">
+            <div class="hws-row">
+              <span class="hws-label" data-i18n="lblSimSpeed">模擬速度</span>
+              <select id="selSpeed" class="ctrl-subtle" data-i18n-title="tipSpeed" title="模擬速度倍率">
+                <option value="0.05">0.05x</option>
+                <option value="0.1">0.1x</option>
+                <option value="0.25">0.25x</option>
+                <option value="0.5">0.5x</option>
+                <option value="1" selected>1x (Real)</option>
+                <option value="2">2x</option>
+              </select>
+            </div>
+            <div class="hws-row">
+              <span class="hws-label" data-i18n="lblTimerMode">計時器模式</span>
+              <button type="button" id="btnTimerMode" class="ctrl-subtle" data-i18n-title="tipTimerMode" title="IDEAL: 消除計時器中斷重載延遲（較精準）｜REAL: 模擬真實硬體 ISR 重載延遲">TIMER: IDEAL</button>
+            </div>
+            <div class="hws-row">
+              <span class="hws-label" data-i18n="lblLedTheme">LED / 七段發光色</span>
+              <button type="button" id="btnTheme" class="ctrl-subtle" data-i18n-title="tipTheme" title="切換 LED 與七段顯示器發光色">LED: RED</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
     <div class="topbar-right">
       <div class="status-strip">
         <span id="statusPill" class="status-pill"><i id="stateDot" class="state-dot"></i><strong id="stState">READY</strong></span>
-        <span>TIME: <strong id="stTime">0.00 ms</strong></span>
-        <span>A.PC: <strong id="stPcA">----</strong></span>
-        <span>B.PC: <strong id="stPcB">----</strong></span>
+        <span class="st-metric"><strong id="stTime">0.00 ms</strong></span>
       </div>
-      <div class="lang-menu-wrap" id="langWrap">
-        <button type="button" id="btnLang" class="lang-trigger" aria-haspopup="menu" aria-expanded="false" data-i18n-aria="langAria" aria-label="語言">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>
-          </svg>
-          <span id="langCurrentLabel">繁體中文</span>
-        </button>
-        <div class="lang-dropdown" id="langDropdown" role="menu">
-          <button type="button" class="lang-opt active" data-lang="zh-TW" role="menuitem"><span>繁體中文</span><span class="lang-chk">✓</span></button>
-          <button type="button" class="lang-opt" data-lang="en" role="menuitem"><span>English</span><span class="lang-chk">✓</span></button>
+      <div class="topbar-util">
+        <div class="lang-menu-wrap" id="langWrap">
+          <button type="button" id="btnLang" class="lang-trigger" aria-haspopup="menu" aria-expanded="false" data-i18n-aria="langAria" aria-label="語言">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>
+            </svg>
+            <span id="langCurrentLabel">中文</span>
+          </button>
+          <div class="lang-dropdown" id="langDropdown" role="menu">
+            <button type="button" class="lang-opt active" data-lang="zh-TW" role="menuitem"><span>繁體中文</span><span class="lang-chk">✓</span></button>
+            <button type="button" class="lang-opt" data-lang="en" role="menuitem"><span>English</span><span class="lang-chk">✓</span></button>
+          </div>
         </div>
+        <button type="button" id="btnGuide" class="guide-trigger guide-icon-only" data-i18n-title="tipGuide" data-i18n-aria="btnGuideLabel" title="板子操作與使用說明" aria-label="使用說明">
+          <span class="q-pill">?</span>
+        </button>
       </div>
-      <button type="button" id="btnGuide" class="guide-trigger" data-i18n-title="tipGuide" title="板子操作與使用說明">
-        <span class="ic-badge" aria-hidden="true">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="6" y="6" width="12" height="12" rx="1.5"/>
-            <path d="M9 1v5M15 1v5M9 18v5M15 18v5M1 9h5M1 15h5M18 9h5M18 15h5"/>
-            <circle cx="9.5" cy="9.5" r="1" fill="currentColor" stroke="none"/>
-          </svg>
-        </span>
-        <span data-i18n="btnGuideLabel">使用說明</span>
-        <span class="q-pill">?</span>
-      </button>
     </div>
   </header>
 
-  <!-- VIEW TABS -->
+  <!-- VIEW TABS & WORKBENCH TOOLS -->
   <nav class="view-tabs">
-    <button class="view-tab active" data-view="hw" data-i18n="tabHw">HARDWARE · 硬體與接線</button>
-    <button class="view-tab" data-view="A"><i class="vt-dot" id="vtDotA"></i><span id="vtNameA">BOARD A</span> <span data-i18n="tabCodeSuffix">· 程式碼</span></button>
-    <button class="view-tab" data-view="B"><i class="vt-dot" id="vtDotB"></i><span id="vtNameB">BOARD B</span> <span data-i18n="tabCodeSuffix">· 程式碼</span></button>
+    <div class="view-tabs-left">
+      <button class="view-tab active" data-view="hw" data-i18n="tabHw">HARDWARE · 硬體與接線</button>
+      <button class="view-tab view-tab-a" data-view="A"><i class="vt-dot" id="vtDotA"></i><span class="vt-tag vt-tag-a">A</span><span id="vtNameA">BOARD A</span> <span data-i18n="tabCodeSuffix">· 程式碼</span></button>
+      <button class="view-tab view-tab-b" data-view="B"><i class="vt-dot" id="vtDotB"></i><span class="vt-tag vt-tag-b">B</span><span id="vtNameB">BOARD B</span> <span data-i18n="tabCodeSuffix">· 程式碼</span></button>
+    </div>
+    <div class="view-tabs-tools">
+      <button type="button" id="btnUartMonitor" class="tool-chip tool-chip-uart" aria-expanded="false" data-i18n-title="tipUartMonitor" title="展開或收合 UART 序列埠即時監控視窗">
+        <span class="uart-ind-dot" id="uartIndDot" aria-hidden="true"></span>
+        <span data-i18n="btnUartMonitor">UART 監控</span>
+        <span class="uart-count-badge" id="uartCountBadge" hidden>0</span>
+      </button>
+    </div>
   </nav>
 
   <!-- HARDWARE VIEW -->
@@ -145,6 +162,38 @@
   <section class="view" id="view-A"></section>
   <section class="view" id="view-B"></section>
 
+  <!-- COLLAPSIBLE UART SERIAL MONITOR DRAWER -->
+  <section class="uart-drawer" id="uartDrawer" aria-label="UART Serial Monitor" hidden>
+    <div class="uart-drawer-head">
+      <div class="uart-drawer-title">
+        <span class="uart-live-dot" id="uartLiveDot"></span>
+        <strong data-i18n="uartDrawerTitle">UART SERIAL MONITOR</strong>
+        <span class="uart-baud-summary" id="uartBaudSummary">A: OFF · B: OFF</span>
+      </div>
+      <div class="uart-drawer-controls">
+        <div class="uart-seg" role="group" aria-label="Board Filter">
+          <button type="button" class="uart-seg-btn active" data-uart-filter="all" data-i18n="uartFilterAll">全部</button>
+          <button type="button" class="uart-seg-btn" data-uart-filter="A">A</button>
+          <button type="button" class="uart-seg-btn" data-uart-filter="B">B</button>
+        </div>
+        <div class="uart-seg" role="group" aria-label="Display Format">
+          <button type="button" class="uart-seg-btn active" data-uart-fmt="both">ASCII+HEX</button>
+          <button type="button" class="uart-seg-btn" data-uart-fmt="ascii">ASCII</button>
+          <button type="button" class="uart-seg-btn" data-uart-fmt="hex">HEX</button>
+        </div>
+        <button type="button" id="btnUartClear" class="uart-ctrl-btn" data-i18n="uartClear">清除</button>
+        <button type="button" id="btnUartClose" class="uart-ctrl-btn" data-i18n-aria="closeAria" aria-label="關閉">✕</button>
+      </div>
+    </div>
+    <div class="uart-streams">
+      <div class="uart-stream-line"><span class="us-badge us-a">A TX</span><code class="us-text" id="uartStreamATx">—</code></div>
+      <div class="uart-stream-line"><span class="us-badge us-b">B TX</span><code class="us-text" id="uartStreamBTx">—</code></div>
+    </div>
+    <div class="uart-log" id="uartLog">
+      <div class="uart-empty" id="uartEmpty" data-i18n="uartEmpty">尚無 UART 傳輸資料。連接 P3.1 (TXD) 與 P3.0 (RXD) 並按下 RUN 執行 UART 程式後，即可即時檢視 TX / RX 位元組流。</div>
+    </div>
+  </section>
+
   <!-- COMPACT FOOTER -->
   <footer class="site-footer">
     <div class="sf-left">
@@ -154,7 +203,7 @@
       <button type="button" class="sf-btn" id="btnFooterGuide" data-i18n="footerGuide">使用說明</button>
       <button type="button" class="sf-btn" id="btnFooterPrivacy" data-i18n="footerPrivacy">隱私與說明</button>
       <button type="button" class="sf-btn" id="btnFooterContact" data-i18n="footerContact">匿名聯絡作者</button>
-      <span class="sf-ver">v2.0</span>
+      <span class="sf-ver">v2.1</span>
     </div>
   </footer>
 </div>

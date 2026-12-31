@@ -28,6 +28,10 @@ const I18N_DUAL = {
     tipSpeed: '模擬速度倍率',
     tipTimerMode: 'IDEAL: 消除計時器中斷重載延遲（較精準）｜REAL: 模擬真實硬體 ISR 重載延遲',
     tipTheme: '切換 LED 與七段顯示器發光色',
+    tipHwSettings: '模擬速度、計時器與顯示設定',
+    lblSimSpeed: '模擬速度',
+    lblTimerMode: '計時器模式',
+    lblLedTheme: 'LED / 七段發光色',
     langAria: '切換語言',
     tipGuide: '板子操作與使用說明',
     btnGuideLabel: '使用說明',
@@ -130,7 +134,13 @@ const I18N_DUAL = {
     cfReplyLabel: '聯絡方式（選填，留空即完全匿名）',
     cfReplyPh: '若希望收到回覆可留信箱或稱呼，可不填',
     cfCancel: '取消',
-    cfSubmit: '匿名送出'
+    cfSubmit: '匿名送出',
+    btnUartMonitor: 'UART 監控',
+    tipUartMonitor: '展開或收合 UART 序列埠即時監控視窗',
+    uartDrawerTitle: 'UART SERIAL MONITOR',
+    uartFilterAll: '全部',
+    uartClear: '清除',
+    uartEmpty: '尚無 UART 傳輸資料。連接 P3.1 (TXD) 與 P3.0 (RXD) 並按下 RUN 執行 UART 程式後，即可即時檢視 TX / RX 位元組流。'
   },
   en: {
     docTitle: 'Dual 8051 Board Simulator · Pin-to-Pin Interconnect',
@@ -146,6 +156,10 @@ const I18N_DUAL = {
     tipSpeed: 'Simulation speed multiplier',
     tipTimerMode: 'IDEAL: compensate ISR reload latency | REAL: hardware ISR reload delay',
     tipTheme: 'Toggle LED & 7-segment display color',
+    tipHwSettings: 'Simulation speed, timer & LED settings',
+    lblSimSpeed: 'Sim Speed',
+    lblTimerMode: 'Timer Mode',
+    lblLedTheme: 'LED / 7-Seg Color',
     langAria: 'Switch Language',
     tipGuide: 'Board operation & user guide',
     btnGuideLabel: 'Guide',
@@ -248,7 +262,13 @@ const I18N_DUAL = {
     cfReplyLabel: 'Contact Info (Optional — leave blank to stay anonymous)',
     cfReplyPh: 'Optional email or handle if you would like a reply',
     cfCancel: 'Cancel',
-    cfSubmit: 'Send Anonymously'
+    cfSubmit: 'Send Anonymously',
+    btnUartMonitor: 'UART Monitor',
+    tipUartMonitor: 'Toggle live UART serial monitor drawer',
+    uartDrawerTitle: 'UART SERIAL MONITOR',
+    uartFilterAll: 'ALL',
+    uartClear: 'CLEAR',
+    uartEmpty: 'No UART traffic yet. Wire P3.1 (TXD) to P3.0 (RXD) and press RUN on a UART program to inspect live TX / RX bytes.'
   }
 };
 
@@ -1761,6 +1781,7 @@ class BoardCPU extends CPU8051 {
     this.extIn = new Uint8Array(5).fill(0xFF); // level forced by external wires (1 = released)
     this.idealTimer = true; // compensate Mode 0/1 ISR reload latency
     this._anyKey = false;
+    this.onUartEvent = null;
   }
 
   reset() {
@@ -1770,6 +1791,7 @@ class BoardCPU extends CPU8051 {
     // UART (SCON/SBUF/PCON.SMOD -> TXD=P3.1, RXD=P3.0)
     this.sbufRx = 0;
     this.sbufTx = 0;
+    this.uartTxCurrentVal = 0;
     this.uartTxPin = 1;       // P3.1 output from UART (1 = released/idle)
     this.uartRxPinDrive = 1;  // P3.0 output from UART in Mode 0 TX (1 = released)
     this.uartDiv2 = 0;
@@ -1802,6 +1824,7 @@ class BoardCPU extends CPU8051 {
   _uartLoadTxFrame(val, mode, scon) {
     this.uartTxActive = true;
     this.uartTxTick = 0;
+    this.uartTxCurrentVal = val & 0xFF;
     if (mode === 0) {
       this.uartTxShift = val;
       this.uartTxBits = 8;
@@ -1834,6 +1857,7 @@ class BoardCPU extends CPU8051 {
           // Stop bit begins: drive line HIGH and set TI
           this.uartTxPin = 1;
           this.sfr[this.SCON] |= 0x02;
+          if (this.onUartEvent) this.onUartEvent('TX', this.uartTxCurrentVal, mode);
         } else {
           // Stop bit finished: send queued byte or return idle
           if (this.uartTxPending) {
@@ -1883,6 +1907,7 @@ class BoardCPU extends CPU8051 {
             if (rb8) this.sfr[this.SCON] |= 0x04;
             else this.sfr[this.SCON] &= ~0x04;
             this.sfr[this.SCON] |= 0x01; // RI = 1
+            if (this.onUartEvent) this.onUartEvent('RX', this.sbufRx, mode);
           }
           this.uartRxActive = false;
           this.uartRxPrev = rxd;
@@ -2203,6 +2228,7 @@ class BoardCPU extends CPU8051 {
               this.uartTxPin ^= 1;
             } else {
               this.sfr[this.SCON] |= 0x02; // TI
+              if (this.onUartEvent) this.onUartEvent('TX', this.uartTxCurrentVal, 0);
               if (this.uartTxPending) {
                 const nv = this.uartTxPendingVal;
                 this.uartTxPending = false;
@@ -2221,6 +2247,7 @@ class BoardCPU extends CPU8051 {
             if (this.uartRxBit >= 8) {
               this.sbufRx = this.uartRxShift & 0xFF;
               this.sfr[this.SCON] |= 0x01; // RI
+              if (this.onUartEvent) this.onUartEvent('RX', this.sbufRx, 0);
               this.uartRxActive = false;
               this.uartTxPin = 1;
             }
@@ -2464,7 +2491,7 @@ class WiringEngine {
     /* ---------- Hardware panel ---------- */
     buildHardware(host) {
       host.innerHTML = `
-        <div class="panel board-panel">
+        <div class="panel board-panel" data-board="${this.letter}">
           <div class="panel-header">
             <span class="board-name"><b class="board-badge" data-board="${this.letter}">${this.letter}</b><input class="name-input" data-role="name" maxlength="24" data-i18n-title="tipBoardRename" title="點擊可改名"></span>
             <span class="hw-port-readout" style="color:var(--ink-muted)" data-role="hdrStatus">NO PROGRAM</span>
@@ -2756,16 +2783,16 @@ class WiringEngine {
       const otherL = this.letter === 'A' ? 'B' : 'A';
       host.innerHTML = `
         <main class="workspace" data-role="workspace">
-          <section class="panel editor-panel">
+          <section class="panel editor-panel" data-board="${this.letter}">
             <div class="panel-header">
               <span><b class="board-badge" data-board="${this.letter}">${this.letter}</b> <span data-role="codeTitle"></span> · KEIL A51 SOURCE</span>
               <div class="panel-header-actions">
                 <span class="save-badge" data-role="saveBadge" data-i18n-title="tipSaveBadge" title="程式碼會自動儲存在此裝置的瀏覽器">已自動儲存</span>
-                <button data-role="btnDebugToggle" data-i18n-title="tipDebugToggle" title="顯示或隱藏暫存器、PC、記憶體等 Debug 面板">DEBUG: 隱藏</button>
-                <button data-role="btnAsm" data-i18n-title="tipBtnAsm" title="組譯此板程式 (兩塊板子會一起重置)">ASSEMBLE ${this.letter}</button>
-                <button data-role="btnCopyToOther">COPY TO ${otherL}</button>
-                <button data-role="btnLoad">OPEN .ASM/.TXT</button>
-                <button data-role="btnClearCode" data-i18n="btnClearCode" data-i18n-title="tipClearCode" title="清空目前程式碼">清空</button>
+                <button class="btn-ed-secondary" data-role="btnDebugToggle" data-i18n-title="tipDebugToggle" title="顯示或隱藏暫存器、PC、記憶體等 Debug 面板">DEBUG: 隱藏</button>
+                <button class="btn-ed-primary" data-role="btnAsm" data-i18n-title="tipBtnAsm" title="組譯此板程式 (兩塊板子會一起重置)">ASSEMBLE ${this.letter}</button>
+                <button class="btn-ed-secondary" data-role="btnCopyToOther">COPY TO ${otherL}</button>
+                <button class="btn-ed-secondary" data-role="btnLoad">OPEN .ASM/.TXT</button>
+                <button class="btn-ed-danger" data-role="btnClearCode" data-i18n="btnClearCode" data-i18n-title="tipClearCode" title="清空目前程式碼">清空</button>
                 <input type="file" data-role="file" accept=".asm,.a51,.txt,.inc" style="display:none">
               </div>
             </div>
@@ -3853,9 +3880,13 @@ class WiringEngine {
   function renderStatus() {
     const fosc = parseInt(selClock.value, 10);
     const ms = (sysCycles() * 12 / fosc) * 1000;
-    $('stTime').textContent = ms >= 10000 ? `${(ms / 1000).toFixed(2)} s` : `${ms.toFixed(2)} ms`;
-    $('stPcA').textContent = boards[0].assembled ? `${hex4(boards[0].cpu.pc)}H` : '----';
-    $('stPcB').textContent = boards[1].assembled ? `${hex4(boards[1].cpu.pc)}H` : '----';
+    const stTime = $('stTime');
+    if (stTime) stTime.textContent = ms >= 10000 ? `${(ms / 1000).toFixed(2)} s` : `${ms.toFixed(2)} ms`;
+    const stPcA = $('stPcA');
+    if (stPcA) stPcA.textContent = boards[0].assembled ? `${hex4(boards[0].cpu.pc)}H` : '----';
+    const stPcB = $('stPcB');
+    if (stPcB) stPcB.textContent = boards[1].assembled ? `${hex4(boards[1].cpu.pc)}H` : '----';
+    if (typeof uartMonitor !== 'undefined' && uartMonitor) uartMonitor.flush();
   }
 
   function renderAll(useInstant = true) {
@@ -3877,6 +3908,7 @@ class WiringEngine {
       b.resetVisuals();
     }
     wiring.apply();
+    if (typeof uartMonitor !== 'undefined' && uartMonitor) uartMonitor.onReset();
   }
 
   function trackEvent(name, params) {
@@ -4214,7 +4246,7 @@ class WiringEngine {
     const dict = I18N_DUAL[simLang];
     document.documentElement.lang = simLang === 'en' ? 'en' : 'zh-Hant';
     document.title = dict.docTitle;
-    langCurrentLabel.textContent = simLang === 'en' ? 'English' : '繁體中文';
+    langCurrentLabel.textContent = simLang === 'en' ? 'EN' : '中文';
     langDropdown.querySelectorAll('.lang-opt').forEach(opt => {
       opt.classList.toggle('active', opt.dataset.lang === simLang);
     });
@@ -4248,10 +4280,28 @@ class WiringEngine {
     wireUI.renderList();
     wireUI.renderLevels();
     wireUI.syncDefaultMsg();
+    if (typeof uartMonitor !== 'undefined' && uartMonitor) uartMonitor.syncLocale();
+  }
+
+  const btnHwSettings = $('btnHwSettings');
+  const hwSettingsPopover = $('hwSettingsPopover');
+  function closeHwSettings() {
+    if (!hwSettingsPopover || !btnHwSettings) return;
+    hwSettingsPopover.classList.remove('open');
+    btnHwSettings.setAttribute('aria-expanded', 'false');
+  }
+  if (btnHwSettings && hwSettingsPopover) {
+    btnHwSettings.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeLangMenu();
+      const open = hwSettingsPopover.classList.toggle('open');
+      btnHwSettings.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
   }
 
   btnLang.addEventListener('click', (e) => {
     e.stopPropagation();
+    closeHwSettings();
     const open = langDropdown.classList.toggle('open');
     btnLang.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
@@ -4263,7 +4313,216 @@ class WiringEngine {
   });
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#langWrap')) closeLangMenu();
+    if (!e.target.closest('#hwSettingsWrap')) closeHwSettings();
   });
+
+  /* ==========================================================================
+     STAGE 3: COLLAPSIBLE UART SERIAL MONITOR
+     ========================================================================== */
+  /* --- Collapsible UART Serial Monitor --- */
+  const uartMonitor = (() => {
+    const drawer = $('uartDrawer');
+    const btnToggle = $('btnUartMonitor');
+    const countBadge = $('uartCountBadge');
+    const liveDot = $('uartLiveDot');
+    const baudSummary = $('uartBaudSummary');
+    const streamATx = $('uartStreamATx');
+    const streamBTx = $('uartStreamBTx');
+    const logEl = $('uartLog');
+    const emptyEl = $('uartEmpty');
+    const MAX_EVENTS = 300;
+    const MAX_STREAM_CHARS = 72;
+
+    let open = false;
+    let filter = 'all';
+    let fmt = 'both';
+    let events = [];
+    let totalCount = 0;
+    let dirty = false;
+    let streamText = { A: '', B: '' };
+
+    function formatAsciiToken(byte) {
+      if (byte >= 0x20 && byte <= 0x7E) return { text: String.fromCharCode(byte), ctrl: false };
+      if (byte === 0x0D) return { text: '<CR>', ctrl: true };
+      if (byte === 0x0A) return { text: '<LF>', ctrl: true };
+      if (byte === 0x09) return { text: '<TAB>', ctrl: true };
+      if (byte === 0x00) return { text: '<NUL>', ctrl: true };
+      return { text: `<${hex2(byte)}>`, ctrl: true };
+    }
+
+    function appendStreamChar(letter, byte) {
+      let ch = '';
+      if (byte >= 0x20 && byte <= 0x7E) ch = String.fromCharCode(byte);
+      else if (byte === 0x0A) ch = '↵ ';
+      else if (byte === 0x0D) return;
+      else ch = '·';
+      streamText[letter] = (streamText[letter] + ch).slice(-MAX_STREAM_CHARS);
+    }
+
+    function computeBaudLabel(cpu) {
+      const scon = cpu.sfr[cpu.SCON];
+      const mode = (scon >> 6) & 3;
+      const ren = (scon & 0x10) !== 0;
+      const fosc = parseInt(selClock.value, 10);
+      if (mode === 0 && !ren && !cpu.uartTxActive && !cpu.uartRxActive) return 'OFF';
+      const smod = (cpu.sfr[cpu.PCON] & 0x80) !== 0;
+      if (mode === 0) return `M0 ${(fosc / 12000).toFixed(0)}k`;
+      if (mode === 2) return `M2 ${Math.round(fosc / (smod ? 32 : 64))} bps`;
+      const t1Mode = (cpu.sfr[cpu.TMOD] >> 4) & 3;
+      const tr1 = (cpu.sfr[cpu.TCON] & 0x40) !== 0;
+      if (!tr1 || t1Mode !== 2) return `M${mode} (T1 idle)`;
+      const period = 256 - cpu.sfr[cpu.TH1];
+      const baud = Math.round(((smod ? 2 : 1) * fosc) / (32 * 12 * (period || 256)));
+      return `M${mode} ${baud} bps`;
+    }
+
+    function record(boardLetter, dir, val, mode) {
+      const fosc = parseInt(selClock.value, 10);
+      const b = boardLetter === 'A' ? boards[0] : boards[1];
+      const ms = (b.cpu.cycles * 12 / fosc) * 1000;
+      events.push({ ts: ms, board: boardLetter, dir, val: val & 0xFF, mode });
+      if (events.length > MAX_EVENTS) events.shift();
+      totalCount++;
+      if (dir === 'TX') appendStreamChar(boardLetter, val & 0xFF);
+      dirty = true;
+    }
+
+    function updateBadgeAndBaud() {
+      if (btnToggle) btnToggle.classList.toggle('has-traffic', totalCount > 0);
+      if (countBadge) {
+        countBadge.hidden = totalCount === 0;
+        countBadge.textContent = totalCount > 999 ? '999+' : String(totalCount);
+      }
+      if (liveDot) liveDot.classList.toggle('active', totalCount > 0);
+      if (baudSummary && open) {
+        baudSummary.textContent = `A: ${computeBaudLabel(boards[0].cpu)} · B: ${computeBaudLabel(boards[1].cpu)}`;
+      }
+    }
+
+    function renderLog() {
+      if (!logEl) return;
+      if (streamATx) streamATx.textContent = streamText.A || '—';
+      if (streamBTx) streamBTx.textContent = streamText.B || '—';
+      const filtered = filter === 'all' ? events : events.filter(ev => ev.board === filter);
+      if (!filtered.length) {
+        logEl.replaceChildren(emptyEl);
+        if (emptyEl) emptyEl.hidden = false;
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      for (const ev of filtered) {
+        const row = document.createElement('div');
+        row.className = 'uart-row';
+        const ts = document.createElement('span');
+        ts.className = 'u-ts';
+        ts.textContent = ev.ts >= 10000 ? `${(ev.ts / 1000).toFixed(2)}s` : `${ev.ts.toFixed(2)}ms`;
+        const brd = document.createElement('span');
+        brd.className = `u-brd ${ev.board === 'A' ? 'u-a' : 'u-b'}`;
+        brd.textContent = ev.board;
+        const dir = document.createElement('span');
+        dir.className = `u-dir ${ev.dir === 'TX' ? 'u-tx' : 'u-rx'}`;
+        dir.textContent = ev.dir;
+        const data = document.createElement('span');
+        data.className = 'u-data';
+        if (fmt === 'both' || fmt === 'hex') {
+          const hx = document.createElement('span');
+          hx.className = 'u-hex';
+          hx.textContent = `${hex2(ev.val)}H`;
+          data.appendChild(hx);
+        }
+        if (fmt === 'both' || fmt === 'ascii') {
+          const tok = formatAsciiToken(ev.val);
+          const asc = document.createElement('span');
+          asc.className = tok.ctrl ? 'u-ctrl' : 'u-ascii';
+          asc.textContent = tok.ctrl ? tok.text : `'${tok.text}'`;
+          data.appendChild(asc);
+        }
+        row.append(ts, brd, dir, data);
+        frag.appendChild(row);
+      }
+      logEl.replaceChildren(frag);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function setOpen(next) {
+      open = !!next;
+      if (drawer) drawer.hidden = !open;
+      if (btnToggle) {
+        btnToggle.classList.toggle('active', open);
+        btnToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      if (open) {
+        updateBadgeAndBaud();
+        renderLog();
+      }
+    }
+
+    function clear() {
+      events = [];
+      totalCount = 0;
+      streamText = { A: '', B: '' };
+      dirty = false;
+      updateBadgeAndBaud();
+      if (open) renderLog();
+    }
+
+    function flush() {
+      updateBadgeAndBaud();
+      if (dirty && open) {
+        dirty = false;
+        renderLog();
+      }
+    }
+
+    function syncLocale() {
+      if (emptyEl && I18N_DUAL[simLang] && I18N_DUAL[simLang].uartEmpty) {
+        emptyEl.textContent = I18N_DUAL[simLang].uartEmpty;
+      }
+    }
+
+    // Attach CPU UART event hooks
+    boards[0].cpu.onUartEvent = (dir, val, mode) => record('A', dir, val, mode);
+    boards[1].cpu.onUartEvent = (dir, val, mode) => record('B', dir, val, mode);
+
+    if (btnToggle) btnToggle.addEventListener('click', () => setOpen(!open));
+    const btnClose = $('btnUartClose');
+    if (btnClose) btnClose.addEventListener('click', () => setOpen(false));
+    const btnClear = $('btnUartClear');
+    if (btnClear) btnClear.addEventListener('click', clear);
+
+    if (drawer) {
+      drawer.querySelectorAll('[data-uart-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          filter = btn.dataset.uartFilter;
+          drawer.querySelectorAll('[data-uart-filter]').forEach(b => b.classList.toggle('active', b === btn));
+          renderLog();
+        });
+      });
+      drawer.querySelectorAll('[data-uart-fmt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          fmt = btn.dataset.uartFmt;
+          drawer.querySelectorAll('[data-uart-fmt]').forEach(b => b.classList.toggle('active', b === btn));
+          renderLog();
+        });
+      });
+    }
+
+    return {
+      setOpen,
+      isOpen: () => open,
+      clear,
+      onReset: clear,
+      flush,
+      syncLocale,
+      getStats: () => ({
+        total: totalCount,
+        txCount: events.filter(e => e.dir === 'TX').length,
+        rxCount: events.filter(e => e.dir === 'RX').length,
+        streamA: streamText.A,
+        streamB: streamText.B
+      })
+    };
+  })();
 
   /* --- Wire up global controls --- */
   $('btnAssembleAll').addEventListener('click', () => assembleBoards(boards));
@@ -4293,6 +4552,10 @@ class WiringEngine {
     if (e.key === 'Escape') {
       if (langDropdown.classList.contains('open')) {
         closeLangMenu();
+        return;
+      }
+      if (hwSettingsPopover && hwSettingsPopover.classList.contains('open')) {
+        closeHwSettings();
         return;
       }
       if (closeAnyModal()) return;
@@ -4340,5 +4603,15 @@ class WiringEngine {
   }
 
   // Expose for debugging / automated tests
-  window.dualSim = { boards, wiring, assembleBoards, startRun, stopRun, doStep, doReset, switchView };
+  window.dualSim = {
+    boards,
+    wiring,
+    assembleBoards,
+    startRun,
+    stopRun,
+    doStep,
+    doReset,
+    switchView,
+    uartMonitor
+  };
 })();
