@@ -82,7 +82,7 @@ const I18N_SINGLE = {
     gpaneDebugHtml:
       '<div class="guide-card">' +
       '<b>可收合 Debug 面板</b><br>' +
-      '點擊編輯器右上角 <code>DEBUG: 顯示 / 隱藏</code>，即可在需要時展開或收合右下方的暫存器、PC、旗標、RAM 與反組譯檢視區（預設隱藏）。設定會自動記憶。' +
+      '點擊編輯器右上角 <code>DEBUG: 顯示 / 隱藏</code>，即可在需要時展開或收合右下方的暫存器、PC、旗標、RAM 與反組譯檢視區（預設顯示）。設定會自動記憶。' +
       '</div>' +
       '<div class="guide-card">' +
       '<b>常用操作與快捷鍵</b><br>' +
@@ -186,7 +186,7 @@ const I18N_SINGLE = {
     gpaneDebugHtml:
       '<div class="guide-card">' +
       '<b>Collapsible Debug Panel</b><br>' +
-      'Click <code>DEBUG: ON / OFF</code> in the editor toolbar to show or hide Registers, PC, Flags, RAM, and Disassembly (hidden by default so all hardware keys stay easily reachable). Your preference is saved automatically.' +
+      'Click <code>DEBUG: ON / OFF</code> in the editor toolbar to show or hide Registers, PC, Flags, RAM, and Disassembly (shown by default). Your preference is saved automatically.' +
       '</div>' +
       '<div class="guide-card">' +
       '<b>Keyboard Shortcuts & Breakpoints</b><br>' +
@@ -2822,7 +2822,7 @@ class CPU8051 {
   /* --- Collapsible Debug Panel --- */
   const debugPanel = document.getElementById('debugPanel');
   const btnDebugToggle = document.getElementById('btnDebugToggle');
-  let debugOpen = store.get('debugPanelOpen', false);
+  let debugOpen = store.get('debugPanelOpen', true);
   function applyDebugOpen(open, persist) {
     debugOpen = !!open;
     if (persist) store.set('debugPanelOpen', debugOpen);
