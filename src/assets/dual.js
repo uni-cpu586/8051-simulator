@@ -3167,6 +3167,21 @@ class WiringEngine {
       }
     }
 
+    scrollToCurrentLine() {
+      const curLine = this.currentLine();
+      if (curLine <= 0) return;
+      const vh = this.codeInput.clientHeight;
+      if (vh <= 0) return;
+      const lineTop = 8 + (curLine - 1) * 20;
+      const margin = Math.min(40, Math.floor(vh * 0.2));
+      if (lineTop < this.codeInput.scrollTop + margin || lineTop + 20 > this.codeInput.scrollTop + vh - margin) {
+        const maxScroll = Math.max(0, this.codeInput.scrollHeight - vh);
+        this.codeInput.scrollTop = Math.max(0, Math.min(maxScroll, Math.round(lineTop - vh * 0.4)));
+      }
+      this.gutter.scrollTop = this.codeInput.scrollTop;
+      this.updatePcHighlightBar(curLine);
+    }
+
     assemble() {
       this.errorLines.clear();
       this.consoleIsHint = false;
@@ -4094,14 +4109,27 @@ class WiringEngine {
     return activeBoards().length > 0;
   }
 
-  // Step the board that is behind in time (keeps both boards within one instruction)
+  // Step the viewed board (when on Code A/B) or the behind board (on Hardware),
+  // keeping the other active board caught up in lock-step so every STEP press advances 1 instruction
   function stepOnce() {
     const act = activeBoards();
-    let b = act[0];
-    if (act.length > 1 && (act[1].cpu.cycles * 12 + act[1].cpu._clkRem) < (b.cpu.cycles * 12 + b.cpu._clkRem)) b = act[1];
+    const clk = (x) => x.cpu.cycles * 12 + x.cpu._clkRem;
+    let primary = act.find(x => x.letter === activeView) || act[0];
+    if (activeView === 'hw' && act.length > 1 && clk(act[1]) < clk(act[0])) {
+      primary = act[1];
+    }
     wiring.apply();
-    b.cpu.step();
-    return b;
+    primary.cpu.step();
+    if (act.length > 1) {
+      const other = act.find(x => x !== primary);
+      const targetClk = clk(primary);
+      let guard = 0;
+      while (clk(other) < targetClk && guard++ < 8) {
+        wiring.apply();
+        other.cpu.step();
+      }
+    }
+    return primary;
   }
 
   function startRun() {
@@ -4184,6 +4212,7 @@ class WiringEngine {
     if (hit) {
       switchView(hit.letter);
       stopRun(`BREAK ${hit.letter} @ L${hit.assembled.pcToLine[hit.cpu.pc]}`);
+      hit.scrollToCurrentLine();
       return;
     }
     rafId = requestAnimationFrame(runLoop);
@@ -4195,6 +4224,8 @@ class WiringEngine {
     const b = stepOnce();
     setStatus(`STEP ${b.letter}`, 'step');
     renderAll(true);
+    const viewed = boards.find(x => x.letter === activeView);
+    if (viewed) viewed.scrollToCurrentLine();
   }
 
   function doReset() {

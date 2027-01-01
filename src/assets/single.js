@@ -2099,6 +2099,21 @@ class CPU8051 {
     }
   }
 
+  function scrollToCurrentLine() {
+    const curLine = (!running && assembled) ? assembled.pcToLine[cpu.pc] : -1;
+    if (curLine <= 0) return;
+    const vh = codeInput.clientHeight;
+    if (vh <= 0) return;
+    const lineTop = 8 + (curLine - 1) * 20;
+    const margin = Math.min(40, Math.floor(vh * 0.2));
+    if (lineTop < codeInput.scrollTop + margin || lineTop + 20 > codeInput.scrollTop + vh - margin) {
+      const maxScroll = Math.max(0, codeInput.scrollHeight - vh);
+      codeInput.scrollTop = Math.max(0, Math.min(maxScroll, Math.round(lineTop - vh * 0.4)));
+    }
+    gutter.scrollTop = codeInput.scrollTop;
+    updatePcHighlightBar(curLine);
+  }
+
   const LS_PREFIX = 'single8051.';
   const store = {
     get(k, d) { try { const v = localStorage.getItem(LS_PREFIX + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -2711,6 +2726,7 @@ class CPU8051 {
 
     if (hitBp) {
       stopRun(`BREAK @ L${assembled.pcToLine[cpu.pc]}`);
+      scrollToCurrentLine();
       return;
     }
     rafId = requestAnimationFrame(runLoop);
@@ -2732,6 +2748,7 @@ class CPU8051 {
     cpu.step();
     setStatus('STEP', 'step');
     renderAll(true);
+    scrollToCurrentLine();
   }
 
   function doReset() {
