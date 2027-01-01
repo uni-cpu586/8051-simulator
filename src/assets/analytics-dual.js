@@ -1,5 +1,12 @@
 'use strict';
 (function initAnalytics() {
+  if (window.location.hostname !== 'uni-cpu586.github.io') return;
+
+  var gaScript = document.createElement('script');
+  gaScript.async = true;
+  gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-5B9PKM46ZD';
+  if (document.head) document.head.appendChild(gaScript);
+
   window.dataLayer = window.dataLayer || [];
   window.gtag = function gtag() { window.dataLayer.push(arguments); };
   window.gtag('js', new Date());

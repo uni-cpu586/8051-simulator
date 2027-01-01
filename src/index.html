@@ -6,7 +6,6 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.clarity.ms https://scripts.clarity.ms; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com https://*.clarity.ms https://c.bing.com; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.clarity.ms https://c.bing.com https://api.web3forms.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self' https://api.web3forms.com">
 <title>MPC82G516 / 8051 Board Simulator</title>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-LBJ2D6CDC0"></script>
 <script defer src="assets/analytics-single.js"></script>
 <link rel="stylesheet" href="assets/single.css">
 </head>
@@ -119,14 +118,13 @@
       <div class="panel hw-board-panel">
         <div class="panel-header">
           <span>MPC82G516 HARDWARE BOARD</span>
-          <span class="hw-port-readout" style="color:var(--ink-muted)">0 = ON / ACTIVE &nbsp;|&nbsp; BIT0 = LEFT</span>
+          <span class="hw-port-readout" style="color:var(--ink-muted)">0 = ON / ACTIVE</span>
         </div>
         <div class="board-body">
           <!-- 4x 7-SEGMENT DISPLAY -->
           <div class="hw-module">
             <div class="hw-module-head">
               <span class="title">4-DIGIT 7-SEGMENT DISPLAY (COMMON ANODE)</span>
-              <span class="hw-port-readout" id="segPortReadout">P0=FFH (11111111B) | P4=FFH (11111111B)</span>
             </div>
             <div class="seg-rack" id="segRack"></div>
           </div>
@@ -135,7 +133,6 @@
           <div class="hw-module">
             <div class="hw-module-head">
               <span class="title">8x LED ARRAY (P1.0 LEFT &rarr; P1.7 RIGHT)</span>
-              <span class="hw-port-readout" id="ledPortReadout">P1=FFH (11111111B)</span>
             </div>
             <div class="led-bar" id="ledBar"></div>
           </div>
@@ -146,13 +143,12 @@
               <span class="title">16-KEY INPUT (P2 &amp; P3, PRESS = 0)</span>
               <div class="keypad-controls">
                 <button id="btnKeyMode" class="hw-btn-mini" data-i18n-title="tipKeyMode" title="切換直連 16 鍵 (P2+P3) 或 P2 4x4 矩陣模式">MODE: DIRECT (P2+P3)</button>
-                <button id="btnBounce" class="hw-btn-mini" data-i18n-title="tipBounce" title="開啟後按鍵按下/放開會產生約 10ms 機械彈跳雜訊">BOUNCE: OFF</button>
+                <button id="btnBounce" class="hw-btn-mini on" data-i18n-title="tipBounce" title="開啟後按鍵按下與放開會產生真實微動開關機械彈跳 (~10-22ms)">BOUNCE: ON (~15ms)</button>
                 <button id="btnReleaseAll" class="hw-btn-mini" data-i18n-title="tipRelease" title="放開所有鎖定的按鍵">RELEASE ALL</button>
               </div>
             </div>
             <div id="keypadGrid" class="keypad-grid"></div>
             <div class="keypad-hint">
-              <span id="keyPortReadout">P2=FFH (11111111B) | P3=FFH (11111111B)</span>
               <span data-i18n="keypadHintRight">左鍵點擊=瞬時按下 · 右鍵或 Shift+點擊=鎖定按住 · 快捷鍵 1-8 / Q-I</span>
             </div>
           </div>

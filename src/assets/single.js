@@ -1003,10 +1003,15 @@ class CPU8051 {
 
     // Keypad state (16 keys)
     this.keyMode = 'direct'; // 'direct' (P2.0-7 + P3.0-7) | 'matrix' (4x4 on P2)
-    this.bounceEnabled = false;
+    this.bounceEnabled = true;
+    this.cyclesPerMs = 1000; // SYSCLK/12 ticks per ms (1000 at 12MHz)
+    this._clkRem = 0;        // MPC82G516 1T fractional SYSCLK remainder (0..11)
+    this._lastIsrTicks = 0;
     this.keyPhysical = new Uint8Array(16); // 0=released, 1=pressed
     this.keyLatched = new Uint8Array(16);
     this.keyBounceEvents = Array.from({ length: 16 }, () => []);
+    this.keyPressCycle = new Float64Array(16);
+    this.keyReleaseAtCycle = new Float64Array(16);
 
     // Display POV accumulators (cleared per frame)
     this.ledOnCycles = new Float64Array(8);
@@ -1036,8 +1041,18 @@ class CPU8051 {
 
     this.pc = 0x0000;
     this.cycles = 0;
+    this._clkRem = 0;
+    this._lastIsrTicks = 0;
     this.isrStack = []; // stack of priority levels (0=low, 1=high)
     this.prevP3 = 0xFF;
+    for (let i = 0; i < 16; i++) {
+      if (this.keyReleaseAtCycle[i] > 0) {
+        this.keyReleaseAtCycle[i] = 0;
+        this.keyPhysical[i] = this.keyLatched[i];
+      }
+      this.keyPressCycle[i] = 0;
+      this.keyBounceEvents[i] = [];
+    }
     this.clearFrameAccum();
   }
 
@@ -1048,22 +1063,38 @@ class CPU8051 {
     this.frameCycles = 0;
   }
 
-  setKeyPhysical(idx, pressed) {
+  setKeyPhysical(idx, pressed, minHoldCycles = 0) {
     const newState = pressed ? 1 : 0;
+    if (newState === 1) {
+      this.keyReleaseAtCycle[idx] = 0;
+      this.keyPressCycle[idx] = this.cycles;
+    } else if (minHoldCycles > 0 && this.keyPhysical[idx] === 1) {
+      const releaseAt = this.keyPressCycle[idx] + minHoldCycles;
+      if (this.cycles < releaseAt) {
+        this.keyReleaseAtCycle[idx] = releaseAt;
+        return;
+      }
+      this.keyReleaseAtCycle[idx] = 0;
+    } else {
+      this.keyReleaseAtCycle[idx] = 0;
+    }
     if (this.keyPhysical[idx] === newState) return;
     this.keyPhysical[idx] = newState;
     if (this.bounceEnabled) {
-      // Simulate ~10ms mechanical bounce (5 to 9 transitions over 8,000-12,000 cycles at 12MHz)
+      // Realistic mechanical tact-switch bounce (press ~10-18ms, release ~12-22ms)
+      const cpm = this.cyclesPerMs || 1000;
       const events = [];
-      const count = 5 + ((idx * 3 + (this.cycles & 3)) % 5);
+      const count = 5 + 2 * Math.floor(Math.random() * 3); // 5, 7, or 9 transitions
       let t = this.cycles;
       let state = newState;
       for (let i = 0; i < count; i++) {
-        t += 600 + Math.floor(Math.random() * 1400);
+        const stepMs = (i % 2 === 0 ? 1.0 : 1.5) + Math.random() * (newState ? 2.0 : 2.5);
+        t += Math.round(stepMs * cpm);
         state = state ? 0 : 1;
         events.push({ cycle: t, state });
       }
-      t += 800 + Math.floor(Math.random() * 1200);
+      const settleMs = 1.5 + Math.random() * 2.5;
+      t += Math.round(settleMs * cpm);
       events.push({ cycle: t, state: newState });
       this.keyBounceEvents[idx] = events;
     } else {
@@ -1072,6 +1103,11 @@ class CPU8051 {
   }
 
   getEffectiveKey(idx) {
+    const rel = this.keyReleaseAtCycle[idx];
+    if (rel > 0 && this.cycles >= rel) {
+      this.keyReleaseAtCycle[idx] = 0;
+      this.setKeyPhysical(idx, false, 0);
+    }
     const evs = this.keyBounceEvents[idx];
     if (evs.length === 0) return this.keyPhysical[idx];
     let state = this.keyPhysical[idx];
@@ -1243,6 +1279,16 @@ class CPU8051 {
     this.updateParity();
   }
 
+  // MPC82G516 1T pipelined CPU core (~2 SYSCLK per classic MC; DJNZ Rn = 4 clocks vs 24 in 12T)
+  // while Timers 0/1 remain on default SYSCLK/12 (T0X12=0, T1X12=0) timebase.
+  advanceCpuMc(classicMc) {
+    const total = this._clkRem + classicMc * 2;
+    const timerTicks = (total / 12) | 0;
+    this._clkRem = total - timerTicks * 12;
+    if (timerTicks > 0) this.advanceHardware(timerTicks);
+    return timerTicks;
+  }
+
   advanceHardware(mc) {
     this.cycles += mc;
 
@@ -1386,7 +1432,7 @@ class CPU8051 {
           this.pushByte((this.pc >> 8) & 0xFF);
           this.pc = c.vec;
           this.isrStack.push(targetPrio);
-          this.advanceHardware(2);
+          this._lastIsrTicks = this.advanceCpuMc(2);
           return true;
         }
       }
@@ -1395,7 +1441,7 @@ class CPU8051 {
   }
 
   step() {
-    if (this.checkInterrupts()) return 2;
+    if (this.checkInterrupts()) return this._lastIsrTicks;
 
     const rom = this.rom;
     const op = rom[this.pc];
@@ -1683,8 +1729,7 @@ class CPU8051 {
       default: break;
     }
 
-    this.advanceHardware(mc);
-    return mc;
+    return this.advanceCpuMc(mc);
   }
 }
 
@@ -1720,9 +1765,6 @@ class CPU8051 {
   const segRack = document.getElementById('segRack');
   const ledBar = document.getElementById('ledBar');
   const keypadGrid = document.getElementById('keypadGrid');
-  const segPortReadout = document.getElementById('segPortReadout');
-  const ledPortReadout = document.getElementById('ledPortReadout');
-  const keyPortReadout = document.getElementById('keyPortReadout');
   const btnKeyMode = document.getElementById('btnKeyMode');
   const btnBounce = document.getElementById('btnBounce');
   const btnReleaseAll = document.getElementById('btnReleaseAll');
@@ -1842,7 +1884,31 @@ class CPU8051 {
   }
 
   /* --- Build 16-Key Keypad --- */
+  const keyPulseTimers = new Array(16).fill(null);
+
+  function calcMinHoldCycles() {
+    if (!running) return 0;
+    const fosc = parseInt(selClock.value, 10);
+    const speed = parseFloat(selSpeed.value);
+    return Math.max(2000, Math.round((fosc / 12) * Math.min(0.090, 0.15 * speed)));
+  }
+
+  function flashKeyFeedback(i) {
+    const el = keyEls[i];
+    if (el && !cpu.keyLatched[i]) {
+      if (keyPulseTimers[i]) clearTimeout(keyPulseTimers[i]);
+      el.classList.add('key-pulse');
+      keyPulseTimers[i] = setTimeout(() => {
+        el.classList.remove('key-pulse');
+        keyPulseTimers[i] = null;
+      }, 165);
+    }
+  }
+
   function buildKeypad() {
+    for (let j = 0; j < 16; j++) {
+      if (keyPulseTimers[j]) { clearTimeout(keyPulseTimers[j]); keyPulseTimers[j] = null; }
+    }
     keypadGrid.innerHTML = '';
     keyEls.length = 0;
     keypadGrid.className = cpu.keyMode === 'matrix' ? 'keypad-grid matrix-4x4' : 'keypad-grid';
@@ -1864,7 +1930,7 @@ class CPU8051 {
         const port = i < 8 ? 'P2' : 'P3';
         const bit = i % 8;
         main.textContent = `${port}.${bit}`;
-        sub.textContent = `K${i} [${kbHints[i]}]`;
+        sub.textContent = `[${kbHints[i]}]`;
       } else {
         const r = Math.floor(i / 4), c = i % 4;
         main.textContent = `K${i.toString(16).toUpperCase()}`;
@@ -1877,7 +1943,15 @@ class CPU8051 {
       const pressStart = (e) => {
         if (e.button === 2 || e.shiftKey) return;
         e.preventDefault();
+        try { btn.setPointerCapture(e.pointerId); } catch (_) {}
         if (!cpu.keyLatched[i]) {
+          // Release any other key still finishing its deferred minimum-hold pulse
+          for (let j = 0; j < 16; j++) {
+            if (j !== i && cpu.keyReleaseAtCycle[j] > 0) {
+              cpu.setKeyPhysical(j, false, 0);
+              syncKeyVisual(j);
+            }
+          }
           cpu.setKeyPhysical(i, true);
           syncKeyVisual(i);
           if (!running) renderAll();
@@ -1885,8 +1959,10 @@ class CPU8051 {
       };
       const pressEnd = (e) => {
         if (e.button === 2) return;
+        try { if (btn.hasPointerCapture && btn.hasPointerCapture(e.pointerId)) btn.releasePointerCapture(e.pointerId); } catch (_) {}
         if (!cpu.keyLatched[i]) {
-          cpu.setKeyPhysical(i, false);
+          const minHold = calcMinHoldCycles();
+          cpu.setKeyPhysical(i, false, minHold);
           syncKeyVisual(i);
           if (!running) renderAll();
         }
@@ -1894,13 +1970,14 @@ class CPU8051 {
 
       btn.addEventListener('pointerdown', pressStart);
       btn.addEventListener('pointerup', pressEnd);
-      btn.addEventListener('pointerleave', (e) => { if (e.buttons === 1) pressEnd(e); });
       btn.addEventListener('pointercancel', pressEnd);
 
       btn.addEventListener('click', (e) => {
         if (e.shiftKey) {
           toggleKeyLatch(i);
+          return;
         }
+        flashKeyFeedback(i);
       });
       btn.addEventListener('contextmenu', (e) => {
         e.preventDefault();
@@ -1923,7 +2000,8 @@ class CPU8051 {
   function syncKeyVisual(i) {
     const el = keyEls[i];
     if (!el) return;
-    el.classList.toggle('pressed', cpu.keyPhysical[i] === 1);
+    const visuallyPressed = cpu.keyLatched[i] === 1 || (cpu.keyPhysical[i] === 1 && cpu.keyReleaseAtCycle[i] === 0);
+    el.classList.toggle('pressed', visuallyPressed);
     el.classList.toggle('latched', cpu.keyLatched[i] === 1);
   }
 
@@ -1987,8 +2065,9 @@ class CPU8051 {
     if (Object.prototype.hasOwnProperty.call(keyMap, k)) {
       const idx = keyMap[k];
       if (!cpu.keyLatched[idx]) {
-        cpu.setKeyPhysical(idx, false);
+        cpu.setKeyPhysical(idx, false, calcMinHoldCycles());
         syncKeyVisual(idx);
+        flashKeyFeedback(idx);
         if (!running) renderAll();
       }
     }
@@ -2096,6 +2175,9 @@ class CPU8051 {
   });
 
   /* --- Build Static RAM Table --- */
+  let ramTds = [];
+  const ramPrevVals = new Int16Array(128).fill(-1);
+  let ramPrevSp = -1;
   function buildRamTable() {
     let html = '<thead><tr><th>ADDR</th>';
     for (let c = 0; c < 16; c++) html += `<th>+${c.toString(16).toUpperCase()}</th>`;
@@ -2109,6 +2191,9 @@ class CPU8051 {
     }
     html += '</tbody>';
     ramTable.innerHTML = html;
+    ramTds = Array.from({ length: 128 }, (_, i) => document.getElementById(`ram_${i}`));
+    ramPrevVals.fill(-1);
+    ramPrevSp = -1;
   }
 
   /* --- Render Hardware Visuals (60Hz) --- */
@@ -2190,24 +2275,93 @@ class CPU8051 {
       }
     }
 
-    // Port readouts
-    segPortReadout.textContent = `P0=${hex2(p0)}H (${bin8(p0)}B) | P4=${hex2(p4)}H (${bin8(p4)}B)`;
-    ledPortReadout.textContent = `P1=${hex2(p1)}H (${bin8(p1)}B)`;
-    const p2Pin = cpu.getPortPins(cpu.P2);
-    const p3Pin = cpu.getPortPins(cpu.P3);
-    keyPortReadout.textContent = `P2=${hex2(p2Pin)}H (${bin8(p2Pin)}B) | P3=${hex2(p3Pin)}H (${bin8(p3Pin)}B)`;
-
     cpu.clearFrameAccum();
   }
 
-  /* --- Render Inspector / Debugger --- */
-  function renderInspector(fullRam) {
+  /* --- Render Inspector / Debugger (diff-only DOM updates, skipped when Debug collapsed) --- */
+  let lastStatusPc = '';
+  let lastStatusCycles = '';
+  let lastStatusTime = '';
+  let lastBankNum = -1;
+  let coreRegNodes = [];
+  let flagNodes = [];
+  let bankRegNodes = [];
+  let timerRegNodes = [];
+  let watchSig = '';
+  let watchRowNodes = [];
+
+  function syncRegCards(container, cache, list) {
+    if (cache.length !== list.length) {
+      cache.length = 0;
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < list.length; i++) {
+        const [k, v] = list[i];
+        const card = document.createElement('div');
+        card.className = 'reg-card';
+        const nameEl = document.createElement('span');
+        nameEl.className = 'r-name';
+        nameEl.textContent = k;
+        const valEl = document.createElement('span');
+        valEl.className = 'r-val';
+        valEl.textContent = v;
+        card.appendChild(nameEl);
+        card.appendChild(valEl);
+        frag.appendChild(card);
+        cache.push({ nameEl, valEl, lastName: k, lastVal: v });
+      }
+      container.replaceChildren(frag);
+      return;
+    }
+    for (let i = 0; i < list.length; i++) {
+      const [k, v] = list[i];
+      const entry = cache[i];
+      if (entry.lastName !== k) { entry.nameEl.textContent = k; entry.lastName = k; }
+      if (entry.lastVal !== v) { entry.valEl.textContent = v; entry.lastVal = v; }
+    }
+  }
+
+  function syncFlagChips(container, cache, flags) {
+    if (cache.length !== flags.length) {
+      cache.length = 0;
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < flags.length; i++) {
+        const [n, v] = flags[i];
+        const el = document.createElement('span');
+        el.className = v ? 'flag-chip set' : 'flag-chip';
+        el.textContent = `${n}=${v}`;
+        frag.appendChild(el);
+        cache.push({ el, lastVal: v });
+      }
+      container.replaceChildren(frag);
+      return;
+    }
+    for (let i = 0; i < flags.length; i++) {
+      const [n, v] = flags[i];
+      const entry = cache[i];
+      if (entry.lastVal !== v) {
+        entry.lastVal = v;
+        entry.el.textContent = `${n}=${v}`;
+        entry.el.className = v ? 'flag-chip set' : 'flag-chip';
+      }
+    }
+  }
+
+  function renderStatusMetrics() {
     const fosc = parseInt(selClock.value, 10);
     const ms = (cpu.cycles * 12 / fosc) * 1000;
+    const pcStr = `${hex4(cpu.pc)}H`;
+    if (stPC && pcStr !== lastStatusPc) { stPC.textContent = pcStr; lastStatusPc = pcStr; }
+    if (stCycles) {
+      const cycStr = cpu.cycles.toLocaleString();
+      if (cycStr !== lastStatusCycles) { stCycles.textContent = cycStr; lastStatusCycles = cycStr; }
+    }
+    const timeStr = ms >= 10000 ? `${(ms / 1000).toFixed(2)} s` : `${ms.toFixed(2)} ms`;
+    if (stTime && timeStr !== lastStatusTime) { stTime.textContent = timeStr; lastStatusTime = timeStr; }
+  }
 
-    if (stPC) stPC.textContent = `${hex4(cpu.pc)}H`;
-    if (stCycles) stCycles.textContent = cpu.cycles.toLocaleString();
-    if (stTime) stTime.textContent = ms >= 10000 ? `${(ms / 1000).toFixed(2)} s` : `${ms.toFixed(2)} ms`;
+  function renderInspector(fullRam) {
+    renderStatusMetrics();
+    if (!debugOpen) return;
 
     const dptr = (cpu.sfr[cpu.DPH] << 8) | cpu.sfr[cpu.DPL];
     const p2 = cpu.getPortPins(cpu.P2);
@@ -2225,9 +2379,7 @@ class CPU8051 {
       ['P3 (PIN)', `${hex2(p3)}H`],
       ['P4 (E8H)', `${hex2(cpu.sfr[cpu.P4])}H`]
     ];
-    coreRegsGrid.innerHTML = coreList.map(([k, v]) =>
-      `<div class="reg-card"><span class="r-name">${k}</span><span class="r-val">${v}</span></div>`
-    ).join('');
+    syncRegCards(coreRegsGrid, coreRegNodes, coreList);
 
     const psw = cpu.sfr[cpu.PSW];
     const ie = cpu.sfr[cpu.IE];
@@ -2238,18 +2390,19 @@ class CPU8051 {
       ['EA', (ie >> 7) & 1], ['ET1', (ie >> 3) & 1], ['EX1', (ie >> 2) & 1], ['ET0', (ie >> 1) & 1], ['EX0', ie & 1],
       ['TR1', (tcon >> 6) & 1], ['TF1', (tcon >> 7) & 1], ['TR0', (tcon >> 4) & 1], ['TF0', (tcon >> 5) & 1]
     ];
-    flagsRow.innerHTML = flags.map(([n, v]) =>
-      `<span class="flag-chip ${v ? 'set' : ''}">${n}=${v}</span>`
-    ).join('');
+    syncFlagChips(flagsRow, flagNodes, flags);
 
     const bank = (psw >> 3) & 3;
-    bankNum.textContent = bank;
-    let bankHtml = '';
+    if (bank !== lastBankNum) {
+      bankNum.textContent = bank;
+      lastBankNum = bank;
+    }
+    const bankList = [];
     for (let i = 0; i < 8; i++) {
       const val = cpu.iram[bank * 8 + i];
-      bankHtml += `<div class="reg-card"><span class="r-name">R${i}</span><span class="r-val">${hex2(val)}H (${val})</span></div>`;
+      bankList.push([`R${i}`, `${hex2(val)}H (${val})`]);
     }
-    bankRegsGrid.innerHTML = bankHtml;
+    syncRegCards(bankRegsGrid, bankRegNodes, bankList);
 
     const timerList = [
       ['TMOD', `${hex2(cpu.sfr[cpu.TMOD])}H`],
@@ -2260,37 +2413,76 @@ class CPU8051 {
       ['IP', `${hex2(cpu.sfr[cpu.IP])}H`],
       ['ISR LVL', cpu.isrStack.length ? `L${cpu.isrStack[cpu.isrStack.length - 1]}` : 'MAIN']
     ];
-    timerRegsGrid.innerHTML = timerList.map(([k, v]) =>
-      `<div class="reg-card"><span class="r-name">${k}</span><span class="r-val">${v}</span></div>`
-    ).join('');
+    syncRegCards(timerRegsGrid, timerRegNodes, timerList);
 
     if (fullRam) {
-      // Watch table for user EQU RAM variables
-      if (assembled && assembled.userRamSymbols.length > 0) {
-        watchTbody.innerHTML = assembled.userRamSymbols.map(sym => {
-          const val = cpu.iram[sym.addr];
-          return `<tr><td><strong>${esc(sym.name)}</strong></td><td>${hex2(sym.addr)}H</td><td>${hex2(val)}H</td><td>${val}</td><td>${bin8(val)}B</td></tr>`;
-        }).join('');
-      } else {
-        watchTbody.replaceChildren();
-        const trEl = document.createElement('tr');
-        const tdEl = document.createElement('td');
-        tdEl.colSpan = 5;
-        tdEl.style.color = 'var(--ink-faint)';
-        tdEl.textContent = tr('尚無 00H–7FH 區段的 EQU 變數', 'No EQU symbols in 00H–7FH');
-        trEl.appendChild(tdEl);
-        watchTbody.appendChild(trEl);
+      // Watch table for user EQU RAM variables (diff-only updates)
+      const syms = (assembled && assembled.userRamSymbols.length > 0) ? assembled.userRamSymbols : null;
+      const nextSig = syms ? syms.map(s => `${s.name}:${s.addr}`).join(',') : `EMPTY:${simLang}`;
+      if (nextSig !== watchSig) {
+        watchSig = nextSig;
+        watchRowNodes.length = 0;
+        if (syms) {
+          const frag = document.createDocumentFragment();
+          for (const sym of syms) {
+            const val = cpu.iram[sym.addr];
+            const trEl = document.createElement('tr');
+            const tdName = document.createElement('td');
+            const strong = document.createElement('strong');
+            strong.textContent = sym.name;
+            tdName.appendChild(strong);
+            const tdAddr = document.createElement('td');
+            tdAddr.textContent = `${hex2(sym.addr)}H`;
+            const tdHex = document.createElement('td');
+            tdHex.textContent = `${hex2(val)}H`;
+            const tdDec = document.createElement('td');
+            tdDec.textContent = String(val);
+            const tdBin = document.createElement('td');
+            tdBin.textContent = `${bin8(val)}B`;
+            trEl.append(tdName, tdAddr, tdHex, tdDec, tdBin);
+            frag.appendChild(trEl);
+            watchRowNodes.push({ addr: sym.addr, tdHex, tdDec, tdBin, lastVal: val });
+          }
+          watchTbody.replaceChildren(frag);
+        } else {
+          const trEl = document.createElement('tr');
+          const tdEl = document.createElement('td');
+          tdEl.colSpan = 5;
+          tdEl.style.color = 'var(--ink-faint)';
+          tdEl.textContent = tr('尚無 00H–7FH 區段的 EQU 變數', 'No EQU symbols in 00H–7FH');
+          trEl.appendChild(tdEl);
+          watchTbody.replaceChildren(trEl);
+        }
+      } else if (syms) {
+        for (let i = 0; i < watchRowNodes.length; i++) {
+          const row = watchRowNodes[i];
+          const val = cpu.iram[row.addr];
+          if (val !== row.lastVal) {
+            row.lastVal = val;
+            row.tdHex.textContent = `${hex2(val)}H`;
+            row.tdDec.textContent = String(val);
+            row.tdBin.textContent = `${bin8(val)}B`;
+          }
+        }
       }
 
-      // RAM 00H-7FH grid
+      // RAM 00H-7FH grid (diff-only updates)
       const sp = cpu.sfr[cpu.SP];
       for (let i = 0; i < 128; i++) {
-        const td = document.getElementById(`ram_${i}`);
+        const td = ramTds[i];
         if (!td) continue;
         const val = cpu.iram[i];
-        td.textContent = hex2(val);
-        td.className = (i === sp) ? 'sp-cell' : (val !== 0 ? 'nonzero' : '');
+        const prev = ramPrevVals[i];
+        const spChanged = (i === sp || i === ramPrevSp) && sp !== ramPrevSp;
+        if (val !== prev || spChanged) {
+          if (val !== prev) {
+            td.textContent = hex2(val);
+            ramPrevVals[i] = val;
+          }
+          td.className = (i === sp) ? 'sp-cell' : (val !== 0 ? 'nonzero' : '');
+        }
       }
+      ramPrevSp = sp;
 
       // Highlight current line in disasm
       if (!running) {
@@ -2468,6 +2660,12 @@ class CPU8051 {
       cancelAnimationFrame(rafId);
       rafId = null;
     }
+    for (let i = 0; i < 16; i++) {
+      if (cpu.keyReleaseAtCycle[i] > 0) {
+        cpu.setKeyPhysical(i, false, 0);
+        syncKeyVisual(i);
+      }
+    }
     btnRun.textContent = 'RUN';
     btnRun.classList.remove('is-running');
     if (assembled && (wasRunning || statusText !== 'PAUSED')) {
@@ -2488,6 +2686,8 @@ class CPU8051 {
     let executed = 0;
     let hitBp = false;
     const hasBp = breakpoints.size > 0;
+    const t0 = performance.now();
+    let n = 0;
 
     while (executed < targetCycles) {
       executed += cpu.step();
@@ -2498,11 +2698,16 @@ class CPU8051 {
           break;
         }
       }
+      // Frame time-budget safety valve to keep interactions responsive (low INP)
+      if ((++n & 8191) === 0 && performance.now() - t0 > 14) break;
     }
 
     frameCounter++;
     renderHardware(false);
-    renderInspector((frameCounter & 3) === 0);
+    renderStatusMetrics();
+    if (debugOpen && (frameCounter & 3) === 0) {
+      renderInspector((frameCounter & 7) === 0);
+    }
 
     if (hitBp) {
       stopRun(`BREAK @ L${assembled.pcToLine[cpu.pc]}`);
@@ -2563,10 +2768,18 @@ class CPU8051 {
     if (!running) renderAll(true);
   });
 
+  function syncCpuClock() {
+    cpu.cyclesPerMs = parseInt(selClock.value, 10) / 12000;
+  }
+  syncCpuClock();
+  selClock.addEventListener('change', syncCpuClock);
+
+  btnBounce.classList.toggle('on', cpu.bounceEnabled);
+  btnBounce.textContent = cpu.bounceEnabled ? 'BOUNCE: ON (~15ms)' : 'BOUNCE: OFF';
   btnBounce.addEventListener('click', () => {
     cpu.bounceEnabled = !cpu.bounceEnabled;
     btnBounce.classList.toggle('on', cpu.bounceEnabled);
-    btnBounce.textContent = cpu.bounceEnabled ? 'BOUNCE: ON (~10ms)' : 'BOUNCE: OFF';
+    btnBounce.textContent = cpu.bounceEnabled ? 'BOUNCE: ON (~15ms)' : 'BOUNCE: OFF';
   });
 
   btnReleaseAll.addEventListener('click', () => {
@@ -2616,6 +2829,7 @@ class CPU8051 {
     debugPanel.classList.toggle('is-hidden', !debugOpen);
     btnDebugToggle.textContent = debugOpen ? tr('DEBUG: 顯示', 'DEBUG: ON') : tr('DEBUG: 隱藏', 'DEBUG: OFF');
     btnDebugToggle.classList.toggle('active-toggle', debugOpen);
+    if (debugOpen && ramTds.length) renderInspector(true);
     if (persist) trackEvent('toggle_debug', { board: 'single', open: debugOpen });
   }
   applyDebugOpen(debugOpen, false);
